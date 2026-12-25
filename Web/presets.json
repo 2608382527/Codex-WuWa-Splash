@@ -1,0 +1,692 @@
+{
+  "intro": {
+    "title": "守岸人 · 扫描",
+    "kind": "video",
+    "files": [
+      "Media/intro.mp4"
+    ],
+    "source": "shorekeeper"
+  },
+  "xinyuehu": {
+    "title": "心月狐",
+    "kind": "video",
+    "files": [
+      "Media/xinyuehu.mp4",
+      "Media/xinyuehu.wav"
+    ],
+    "source": "shuffle"
+  },
+  "stareye": {
+    "title": "爱弥斯 · 星瞳回眸",
+    "kind": "video",
+    "files": [
+      "Media/stareye.mp4",
+      "Media/stareye.wav"
+    ],
+    "source": "shuffle"
+  },
+  "fluff": {
+    "title": "爱弥斯 · 飞行雪绒",
+    "kind": "interactive",
+    "files": [
+      "FlyingFluff/Application/FlyingFluff.exe"
+    ],
+    "source": "fluff"
+  },
+  "firefly": {
+    "title": "流萤 · 回眸",
+    "kind": "archive",
+    "files": [
+      "Packages/firefly-harness-main.zip",
+      "Web/dawn.wav"
+    ],
+    "source": "firefly"
+  },
+  "iuno": {
+    "title": "尤诺 · 抽卡短版",
+    "kind": "original",
+    "files": [
+      "Web/dsh-iuno/gacha-short.mp4"
+    ],
+    "source": "iuno"
+  },
+  "camera": {
+    "title": "留住这一刻",
+    "kind": "ink",
+    "files": [
+      "Web/asset/festival/camera.png",
+      "Web/ink/camera.json",
+      "Web/ink/camera.png"
+    ],
+    "source": "kurofest",
+    "framed": true,
+    "side": "right",
+    "accent": "#a6f7ff",
+    "zoom": 8.5,
+    "focus": [
+      0.72,
+      0.71
+    ],
+    "weather": "flash",
+    "gap": 0.36,
+    "voice": "今汐",
+    "lines": [
+      {
+        "file": "日常语音/23 初奏.ogg",
+        "volume": 1,
+        "end": 3.3
+      },
+      {
+        "file": "日常语音/24 入队·一.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "map": {
+    "title": "嘉年华指南",
+    "kind": "ink",
+    "files": [
+      "Web/asset/festival/map.png",
+      "Web/ink/map.json",
+      "Web/ink/map.png"
+    ],
+    "source": "kurofest",
+    "framed": true,
+    "side": "left",
+    "accent": "#ffebad",
+    "zoom": 6.5,
+    "focus": [
+      0.67,
+      0.75
+    ],
+    "weather": "glint",
+    "gap": 0.34,
+    "voice": "卡提希娅",
+    "lines": [
+      {
+        "file": "日常语音/26 入队·三.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/62 感知.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "letter": {
+    "title": "午后书页",
+    "kind": "ink",
+    "files": [
+      "Web/asset/festival/letter.png",
+      "Web/ink/letter.json",
+      "Web/ink/letter.png"
+    ],
+    "source": "lily",
+    "framed": true,
+    "side": "left",
+    "accent": "#edd6ff",
+    "zoom": 7.5,
+    "focus": [
+      0.48,
+      0.66
+    ],
+    "weather": "dust",
+    "gap": 0.48,
+    "voice": "莉莉",
+    "credit": "画师  森地林边  ·  鸣潮",
+    "lines": [
+      {
+        "file": "日常语音/25 入队·三.ogg",
+        "volume": 1
+      },
+      {
+        "file": "日常语音/29 突破·四.ogg",
+        "volume": 1.06
+      }
+    ]
+  },
+  "cal01": {
+    "title": "暖冬，放学后",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal01.png",
+      "Web/ink/cal01.json",
+      "Web/ink/cal01.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#c9f2ff",
+    "zoom": 8,
+    "focus": [
+      0.48,
+      0.15
+    ],
+    "weather": "snow",
+    "gap": 0.28,
+    "voice": "琳奈",
+    "month": 1,
+    "lines": [
+      {
+        "file": "日常语音/27 突破·一.ogg",
+        "volume": 1.02
+      },
+      {
+        "file": "日常语音/28 突破·二.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal02": {
+    "title": "向春而行的午后",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal02.png",
+      "Web/ink/cal02.json",
+      "Web/ink/cal02.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "left",
+    "accent": "#ffdaed",
+    "zoom": 8,
+    "focus": [
+      0.35,
+      0.22
+    ],
+    "weather": "petal",
+    "gap": 0.27,
+    "voice": "爱弥斯",
+    "month": 2,
+    "lines": [
+      {
+        "file": "日常语音/25 入队·二.ogg",
+        "volume": 0.91
+      },
+      {
+        "file": "日常语音/26 入队·三.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal03": {
+    "title": "在同一片星光下",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal03.png",
+      "Web/ink/cal03.json",
+      "Web/ink/cal03.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#9fe5ff",
+    "zoom": 6,
+    "focus": [
+      0.65,
+      0.14
+    ],
+    "weather": "meteor",
+    "gap": 0.38,
+    "voice": "陆·赫斯",
+    "month": 3,
+    "lines": [
+      {
+        "file": "战斗语音/40 滑翔·一.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/41 滑翔·二.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal04": {
+    "title": "甜光流转之刻",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal04.png",
+      "Web/ink/cal04.json",
+      "Web/ink/cal04.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#ffdfa1",
+    "zoom": 7,
+    "focus": [
+      0.27,
+      0.45
+    ],
+    "weather": "glint",
+    "gap": 0.32,
+    "voice": "西格莉卡",
+    "month": 4,
+    "lines": [
+      {
+        "file": "日常语音/27 突破·一.ogg",
+        "volume": 1
+      },
+      {
+        "file": "日常语音/28 突破·二.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal05": {
+    "title": "穿过紫藤的初夏",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal05.png",
+      "Web/ink/cal05.json",
+      "Web/ink/cal05.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "left",
+    "accent": "#e1d2ff",
+    "zoom": 7,
+    "focus": [
+      0.45,
+      0.85
+    ],
+    "weather": "wisteria",
+    "gap": 0.4,
+    "voice": "绯雪",
+    "month": 5,
+    "lines": [
+      {
+        "file": "日常语音/24 初奏.ogg",
+        "volume": 0.8
+      },
+      {
+        "file": "日常语音/25 入队·一.ogg",
+        "volume": 0.92
+      }
+    ]
+  },
+  "cal06": {
+    "title": "未醒的夏日梦",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal06.png",
+      "Web/ink/cal06.json",
+      "Web/ink/cal06.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#d9ffca",
+    "zoom": 8,
+    "focus": [
+      0.41,
+      0.22
+    ],
+    "weather": "pollen",
+    "gap": 0.23,
+    "voice": "达妮娅",
+    "month": 6,
+    "lines": [
+      {
+        "file": "战斗语音/55 冲刺·一.ogg",
+        "volume": 0.98
+      },
+      {
+        "file": "战斗语音/14 空中攻击·三.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal07": {
+    "title": "关于未来的晴日",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal07.png",
+      "Web/ink/cal07.json",
+      "Web/ink/cal07.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#b1f6e9",
+    "zoom": 7,
+    "focus": [
+      0.5,
+      0.35
+    ],
+    "weather": "dust",
+    "gap": 0.46,
+    "voice": "洛瑟菈",
+    "month": 7,
+    "lines": [
+      {
+        "file": "日常语音/29 突破·三.ogg",
+        "volume": 1
+      },
+      {
+        "file": "日常语音/10 抱负和理想.ogg",
+        "volume": 1.12
+      }
+    ]
+  },
+  "cal08": {
+    "title": "暮色慢沉，集市归晚",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal08.png",
+      "Web/ink/cal08.json",
+      "Web/ink/cal08.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#ffcf93",
+    "zoom": 7,
+    "focus": [
+      0.53,
+      0.64
+    ],
+    "weather": "ember",
+    "gap": 0.36,
+    "voice": "穗穗",
+    "month": 8,
+    "lines": [
+      {
+        "file": "日常语音/26 入队·二.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/41 滑翔.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal09": {
+    "title": "雪落满庭时",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal09.png",
+      "Web/ink/cal09.json",
+      "Web/ink/cal09.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#b9f3ff",
+    "zoom": 5,
+    "focus": [
+      0.17,
+      0.25
+    ],
+    "weather": "snow",
+    "gap": 0.44,
+    "voice": "清宵",
+    "month": 9,
+    "lines": [
+      {
+        "file": "日常语音/28 入队·三.ogg",
+        "volume": 1
+      },
+      {
+        "file": "日常语音/26 入队·一.ogg",
+        "volume": 1.04
+      }
+    ]
+  },
+  "cal10": {
+    "title": "露台话佳夜",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal10.png",
+      "Web/ink/cal10.json",
+      "Web/ink/cal10.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "left",
+    "accent": "#ffbf94",
+    "zoom": 7.5,
+    "focus": [
+      0.53,
+      0.14
+    ],
+    "weather": "leaf",
+    "gap": 0.23,
+    "voice": "心",
+    "month": 10,
+    "lines": [
+      {
+        "file": "战斗语音/09 共鸣技能·一.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/37 感知.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal11": {
+    "title": "共伞听秋雨",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal11.png",
+      "Web/ink/cal11.json",
+      "Web/ink/cal11.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "left",
+    "accent": "#ffd6ae",
+    "zoom": 8.5,
+    "focus": [
+      0.6,
+      0.23
+    ],
+    "weather": "rain",
+    "gap": 0.33,
+    "voice": "锁暝",
+    "month": 11,
+    "lines": [
+      {
+        "file": "战斗语音/17 共鸣解放·二.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/35 进战提醒.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "cal12": {
+    "title": "下一站，新的旅途",
+    "kind": "ink",
+    "files": [
+      "Web/calendar/cal12.png",
+      "Web/ink/cal12.json",
+      "Web/ink/cal12.png"
+    ],
+    "source": "calendar",
+    "framed": true,
+    "side": "right",
+    "accent": "#ffe2b3",
+    "zoom": 8,
+    "focus": [
+      0.56,
+      0.43
+    ],
+    "weather": "gold",
+    "gap": 0.48,
+    "voice": "莉莉",
+    "month": 12,
+    "lines": [
+      {
+        "file": "日常语音/26 突破·一.ogg",
+        "volume": 1.17
+      },
+      {
+        "file": "战斗语音/15 共鸣解放·二.ogg",
+        "volume": 0.67
+      }
+    ]
+  },
+  "bubble": {
+    "title": "泡影的梦",
+    "kind": "ink",
+    "files": [
+      "Web/asset/dania-bubble.webp",
+      "Web/ink/bubble.json",
+      "Web/ink/bubble.png"
+    ],
+    "source": "dania",
+    "framed": false,
+    "side": "right",
+    "accent": "#bde5ff",
+    "zoom": 5.2,
+    "focus": [
+      0.28,
+      0.4
+    ],
+    "weather": "none",
+    "gap": 0.3,
+    "voice": "达妮娅",
+    "credit": "素材 © KURO GAMES",
+    "lines": [
+      {
+        "file": "战斗语音/52 滑翔·一.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/53 滑翔·二.ogg",
+        "volume": 0.89
+      }
+    ]
+  },
+  "dawn": {
+    "title": "晨曦的泡",
+    "kind": "ink",
+    "files": [
+      "Web/asset/dania-dawn.webp",
+      "Web/ink/dawn.json",
+      "Web/ink/dawn.png"
+    ],
+    "source": "dania",
+    "framed": false,
+    "side": "right",
+    "accent": "#ffe1a9",
+    "zoom": 9.8,
+    "focus": [
+      0.25,
+      0.35
+    ],
+    "weather": "none",
+    "gap": 0.27,
+    "voice": "达妮娅",
+    "credit": "素材 © KURO GAMES",
+    "lines": [
+      {
+        "file": "战斗语音/58 获得补给·二.ogg",
+        "volume": 0.99
+      },
+      {
+        "file": "战斗语音/59 获得补给·三.ogg",
+        "volume": 0.84
+      }
+    ]
+  },
+  "summer": {
+    "title": "仲夏午后",
+    "kind": "ink",
+    "files": [
+      "Web/asset/dania-summer.webp",
+      "Web/ink/summer.json",
+      "Web/ink/summer.png"
+    ],
+    "source": "dania",
+    "framed": false,
+    "side": "left",
+    "accent": "#ecf6bf",
+    "zoom": 6.3,
+    "focus": [
+      0.4,
+      0.3
+    ],
+    "weather": "none",
+    "gap": 0.43,
+    "voice": "达妮娅",
+    "credit": "素材 © KURO GAMES",
+    "lines": [
+      {
+        "file": "日常语音/26 入队·三.ogg",
+        "volume": 1
+      },
+      {
+        "file": "日常语音/24 入队·一.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "twins": {
+    "title": "光影双生",
+    "kind": "ink",
+    "files": [
+      "Web/asset/dania-twins.webp",
+      "Web/ink/twins.json",
+      "Web/ink/twins.png"
+    ],
+    "source": "dania",
+    "framed": false,
+    "side": "left",
+    "accent": "#ffd0e8",
+    "zoom": 6.7,
+    "focus": [
+      0.64,
+      0.32
+    ],
+    "weather": "none",
+    "gap": 0.28,
+    "voice": "达妮娅",
+    "credit": "素材 © KURO GAMES",
+    "lines": [
+      {
+        "file": "战斗语音/30 变奏技能·一.ogg",
+        "volume": 0.78
+      },
+      {
+        "file": "战斗语音/09 重击·二.ogg",
+        "volume": 1
+      }
+    ]
+  },
+  "fantasy": {
+    "title": "绮丽幻梦",
+    "kind": "ink",
+    "files": [
+      "Web/asset/dania-fantasy.webp",
+      "Web/ink/fantasy.json",
+      "Web/ink/fantasy.png"
+    ],
+    "source": "dania",
+    "framed": false,
+    "side": "left",
+    "accent": "#d8c6ff",
+    "zoom": 8.8,
+    "focus": [
+      0.57,
+      0.35
+    ],
+    "weather": "none",
+    "gap": 0.34,
+    "voice": "达妮娅",
+    "credit": "素材 © KURO GAMES",
+    "lines": [
+      {
+        "file": "战斗语音/54 感知.ogg",
+        "volume": 1
+      },
+      {
+        "file": "战斗语音/62 获得补给·六.ogg",
+        "volume": 1
+      }
+    ]
+  }
+}

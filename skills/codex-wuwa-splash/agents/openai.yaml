@@ -1,0 +1,4 @@
+interface:
+  display_name: "潮绘 · Codex 启动动画"
+  short_description: "为 Codex 设计描线开场，匹配角色原声、字幕与月历轮换"
+  default_prompt: "使用 $codex-wuwa-splash，把我提供的图片和角色原声做成两句对白的开场，并验证预览和轮换。"

@@ -1,0 +1,112 @@
+.scene,.scene .plate,.shade{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.scene .plate{object-fit:cover}
+.scene.colored .plate{animation:drift 10s cubic-bezier(.24,.07,.47,1) forwards}
+.scene{--edge:0%;--align:left}
+.scene.right{--edge:100%;--align:right}
+.shade{background:radial-gradient(ellipse 57% 56% at var(--edge) 95%,rgba(10,11,28,.84),rgba(13,15,33,.48) 56%,transparent),linear-gradient(transparent 66%,rgba(9,12,28,.23));opacity:0}
+.colored .shade{animation:arrive .53s ease-out forwards}
+.scene section{position:absolute;bottom:7.2%;width:min(39vw,33em);font-size:clamp(15px,1.3vw,34px);text-align:var(--align);text-shadow:0 2px 12px #101327bd}
+.left section,.right small{left:5.4%}
+.right section,.left small{right:5.4%}
+.label{color:var(--accent);letter-spacing:.33em;font-size:.78em;display:flex;gap:1em;align-items:center}
+.right .label{flex-direction:row-reverse}
+.label i{height:1px;width:3.3em;background:currentColor;position:relative}
+.label i:after{content:"";position:absolute;right:0;top:-.16em;width:.35em;height:.35em;background:currentColor;transform:rotate(45deg)}
+.right i{transform:rotate(180deg)}
+.scene h1{font:500 clamp(32px,4.1vw,98px)/1.28 "STZhongsong","Songti SC","SimSun",serif;letter-spacing:.095em;margin:.17em 0 .22em}
+.scene p{line-height:1.72;margin:0;text-wrap:balance;letter-spacing:.06em;color:#fffefa}
+.scene small{position:absolute;bottom:4%;font-size:clamp(10px,.68vw,17px);color:#fffd;letter-spacing:.14em;text-shadow:0 1px 5px #000}
+.scene section,.scene small,.scene p{opacity:0}
+.colored section{animation:rise .46s cubic-bezier(.22,.68,.24,1) forwards}
+.colored small{animation:arrive .45s .1s ease forwards}
+.speaking p{animation:arrive .26s ease-out forwards}
+@keyframes arrive{to{opacity:1}}
+@keyframes drift{to{transform:scale(1.025)}}
+@keyframes rise{from{transform:translateY(.5em)}to{transform:none;opacity:1}}
+@media(max-aspect-ratio:6/5){.scene section{width:86%;bottom:9%}.scene .shade{background:linear-gradient(transparent 42%,#090c20da)}}
+@media(prefers-reduced-motion:reduce){.scene.colored .plate{animation:none}}
+/* The full dated print is always inside the viewport, including on 16:10. */
+body{container-type:size;width:100vw;height:100vh}
+#dn-boot{container-type:size}
+#dn-boot.framed{--ratio:1.77777778;width:min(100vw,calc(100vh * var(--ratio)));height:min(100vh,calc(100vw / var(--ratio)));margin:auto}
+#dn-boot.framed .scene.colored .plate{animation:none}
+#dn-boot .scene section{bottom:15%;font-size:clamp(12px,1.29cqw,32px);width:36cqw}
+.scene h1{font-size:4cqw}
+.scene .label{font-weight:600}
+.framed .shade{background:radial-gradient(ellipse 50% 39% at var(--edge) 96%,rgba(11,17,34,.9) 0%,rgba(11,17,34,.65) 53%,transparent 100%)}
+.framed .scene h1{font-size:2.7cqw}
+.framed .scene p{font-size:1em}
+.framed .scene .label{font-size:.84em;letter-spacing:.17em;color:var(--accent)}
+.framed .scene.month h1{display:none}
+.framed .scene.month p{margin-top:.44em}
+.framed .scene small{bottom:3.7%;font-size:max(11px,.88cqw);text-shadow:0 1px 4px #131622,0 0 10px #131622}
+.scene section{line-height:1.48}
+.codex-meter{position:absolute;bottom:5.3%;width:clamp(165px,21cqw,580px);z-index:24;pointer-events:none;opacity:0;color:#fff;filter:drop-shadow(0 1px 4px #07142685)}
+.codex-meter.left{left:5.4%}
+.codex-meter.right{right:5.4%}
+.codex-meter.appear{animation:rise .33s ease-out forwards}
+.codex-meter .heading{display:flex;align-items:center;gap:.36em;font:600 clamp(18px,1.96cqw,56px)/1.15 "Segoe UI",sans-serif;letter-spacing:-.025em;margin-bottom:.34em}
+.codex-meter svg{height:.94em;width:1.07em;fill:none;stroke:currentColor;stroke-width:2.55;stroke-linecap:round;stroke-linejoin:round}
+.codex-meter b{font-weight:600}
+.codex-meter output{margin-left:auto;font:500 max(12px,1.02cqw)/1 Consolas,monospace;letter-spacing:.03em;color:#fff}
+.codex-meter .rail{height:clamp(3px,.28cqw,8px);border-radius:99px;background:#ffffff4a}
+.codex-meter .rail i{display:block;width:100%;height:100%;border-radius:inherit;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--accent),white);box-shadow:0 0 9px var(--accent)}
+body>.codex-meter:before{content:"";position:absolute;inset:-44% -14% -50%;z-index:-1;background:radial-gradient(ellipse,#0b162f9c,transparent 75%)}
+.weather{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0}
+.colored .weather{animation:arrive .6s ease-out forwards}
+.weather i{position:absolute;display:block;width:var(--size);height:var(--size);border-radius:50%;background:#fffcea;box-shadow:0 0 7px var(--accent);animation:mote var(--speed) ease-in-out var(--lag) infinite}
+@keyframes mote{0%{opacity:0;transform:translate(0,1.1cqw)}45%{opacity:.86}100%{opacity:0;transform:translate(2cqw,-4cqw)}}
+.weather.ember i{background:#fff0b4}
+.weather.snow i,.weather.petal i,.weather.leaf i,.weather.wisteria i{animation-name:fall}
+.weather.petal i,.weather.leaf i,.weather.wisteria i{width:.63cqw;height:.36cqw;border-radius:85% 0;background:#ffdcea}
+.wisteria i{background:#d8b9fe!important}.leaf i{background:#f79859!important}
+@keyframes fall{0%{transform:translate(0,-4cqw) rotate(15deg);opacity:0}35%,65%{opacity:.84}100%{transform:translate(-4cqw,10cqw) rotate(210deg);opacity:0}}
+.weather.meteor i{border-radius:0;width:10cqw;height:.13cqw;box-shadow:none;background:linear-gradient(90deg,#fff,transparent);animation:shoot 3.6s ease-out calc(var(--n) * .86s) infinite;opacity:0}
+@keyframes shoot{0%{transform:rotate(-26deg) translateX(6cqw);opacity:0}6%{opacity:.95}23%,100%{transform:rotate(-26deg) translateX(-19cqw);opacity:0}}
+.weather.rain i{width:.065cqw;height:2.5cqw;box-shadow:none;background:linear-gradient(transparent,#fffd);animation:rain .85s linear var(--lag) infinite}
+@keyframes rain{0%{transform:translate(.8cqw,-8cqw);opacity:0}25%,60%{opacity:.65}100%{transform:translate(-1cqw,14cqw);opacity:0}}
+.weather.glint i,.weather.flash i{width:1.4cqw;height:1.4cqw;clip-path:polygon(50% 0,59% 42%,100% 50%,59% 56%,50% 100%,41% 56%,0 50%,41% 42%);animation:spark var(--speed) ease var(--lag) infinite}
+@keyframes spark{0%,60%,100%{transform:scale(.1);opacity:0}80%{transform:scale(1);opacity:.9}}
+.weather.flash i{width:9cqw;height:9cqw;margin:-4.5cqw;opacity:0;animation:spark 1.2s ease 1.4s 1}
+@media(max-width:760px),(max-height:440px){
+ #dn-boot .scene section{bottom:19%;width:46cqw;font-size:max(9px,1.7cqw)}
+ .codex-meter .heading{font-size:max(13px,2.6cqw)}.codex-meter{width:32cqw}
+ .codex-meter output{font-size:max(9px,1.6cqw)}.scene small{display:none}
+ #dn-boot .scene h1{font-size:3.3cqw}
+}
+@media(max-aspect-ratio:6/5){#dn-boot:not(.framed) .scene section{width:84%;bottom:15%}}
+@media(prefers-reduced-motion:reduce){.weather{display:none}}
+
+/* Speech layer stays above the wet paint until the full plate takes over. */
+.scene .shade{z-index:21}.scene section,.scene small{z-index:22}
+.speaking .shade{animation:arrive .27s ease-out forwards}
+.speaking section{animation:rise .23s ease-out forwards}
+.scene.speaking p{animation:none;opacity:1;transition:opacity .14s ease-out;min-height:1.72em}
+.scene.speaking p.pause{opacity:0}
+.speaking .label{text-shadow:0 2px 5px #080b1c}
+.scene .plate{will-change:transform}
+
+/* Lighthouse, a media-free preview. */
+#demo{position:absolute;inset:0;overflow:hidden;background:#f6f3e8;transition:opacity .26s;container-type:size}
+#demo.end{opacity:0}
+#demo>svg{position:absolute;inset:0;width:100%;height:100%;animation:wide 5.5s cubic-bezier(.3,.05,.2,1) both;transform-origin:68.5% 32%}
+#demo .etch>*{stroke-dasharray:1;stroke-dashoffset:1;animation:sketch 1.75s ease-in-out forwards}
+#demo .etch path:nth-child(2){animation-delay:.15s}
+#demo .etch path:nth-child(3){animation-delay:.58s}
+#demo .under{animation:arrive .65s 1.63s ease-out both}
+#demo .wash{animation:arrive .88s 2.11s ease-in-out both}
+#demo .ray{transform-origin:1316px 314px;animation:beam 7s ease-in-out infinite alternate}
+#demo .gulls{animation:soar 12s linear infinite alternate}
+#demo .ripple{animation:ripple 4.3s ease-in-out infinite alternate}
+#demo .title{position:absolute;left:10%;top:26%;color:#ffedc5;font:500 1cqw/1.2 Consolas,monospace;letter-spacing:.3em;animation:rise .86s 2.66s ease-out both;text-shadow:1px 2px 8px #0819323f}
+#demo .title i{display:inline-block;vertical-align:middle;width:3.2cqw;height:1px;background:#ffe7b3}
+#demo h1{font:normal 8.3cqw/1.1 SimSun,"STSong",serif;margin:.09em 0 .16em -.06em;letter-spacing:.1em}
+#demo .title div{letter-spacing:.73em;font-size:1.21em}
+#demo .codex-meter.left{left:10%;bottom:9%}
+@keyframes wide{0%{transform:scale(2.55)}100%{transform:scale(1)}}
+@keyframes sketch{to{stroke-dashoffset:0}}
+@keyframes beam{0%{opacity:.32;transform:rotate(-8deg)}100%{opacity:.9;transform:rotate(12deg)}}
+@keyframes soar{from{transform:translate(-75px,34px)}to{transform:translate(130px,-44px)}}
+@keyframes ripple{from{transform:translate(-20px,1px)}to{transform:translate(19px,-2px)}}
+@media(max-aspect-ratio:4/3){#demo>svg{width:150%;left:-44%}#demo .title,#demo .codex-meter.left{left:6%}}
+@media(prefers-reduced-motion:reduce){#demo>svg,#demo .gulls,#demo .ripple,#demo .ray{animation:none}}

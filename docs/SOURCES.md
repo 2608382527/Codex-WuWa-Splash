@@ -1,0 +1,53 @@
+# 素材来源与致谢
+
+潮绘是非官方个人项目。下列链接用于查阅作者、素材出处和格式。公开版本只包含配置、代码、说明与原创灯塔示例。游戏画面、对话、录音、精细描线和分层蒙版均需自行准备，并遵守各来源的使用条件。
+
+## 原图与语音
+
+- **十二个月历**来自[库洛鸣潮 Wiki 壁纸合集](https://wiki.kurobbs.com/mc/item/1569116382934994944)。对应 2026 年 1 至 12 月的横版原图，每个月使用各自的图。原图内的日期不会跟随年份重新排版。
+- **留住这一刻、嘉年华指南**对应 KURO FEST 的合影与地图插画。参见[库洛游戏嘉年华 Q 版](https://wuwa.huijiwiki.com/wiki/%E6%96%87%E4%BB%B6%3A%E5%BA%93%E6%B4%9B%E6%B8%B8%E6%88%8F%E5%98%89%E5%B9%B4%E5%8D%8EQ%E7%89%88.jpg)、[Q 版另一张](https://wuwa.huijiwiki.com/wiki/%E6%96%87%E4%BB%B6%3A%E5%BA%93%E6%B4%9B%E6%B8%B8%E6%88%8F%E5%98%89%E5%B9%B4%E5%8D%8EQ%E7%89%88-1.jpg)和[活动展示](https://www.bilibili.com/video/BV1RAHUzcEWw/)。两张图的文件页作为同组索引列出。
+- **午后书页**为画师 [森地林边](https://weibo.com/u/5520063211) 的莉莉同人作品，见[莉莉同人绘画展示](https://news.17173.com/content/11262026/230633262.shtml)的同名署名。演出保留画师信息。
+- **五支达妮娅**参考 [xcw520/dsh-dania-theme](https://github.com/xcw520/dsh-dania-theme) 的 [assets/boot](https://github.com/xcw520/dsh-dania-theme/tree/main/assets/boot)。原作基于 Dreamlands5115 的 dsh-mornye。相关代码遵循上游 [MIT 声明](../Web/Dania-LICENSE.txt)。另见[素材声明](../Web/Dania-NOTICE.txt)。
+- **中文原声目录**对应社区项目 [xiyunyun/wuwa_full_character_voice_share](https://github.com/xiyunyun/wuwa_full_character_voice_share) 的 [0.1 发布页](https://github.com/xiyunyun/wuwa_full_character_voice_share/releases/tag/0.1)和[角色索引](https://github.com/xiyunyun/wuwa_full_character_voice_share/blob/0.1/voices/manifest.json)。配置中保留角色名、选句文件名和节奏参数。本地导入器只读取用户指定的压缩包，不联网获取角色录音。
+
+### 20 支描线开场
+
+| 预设 ID | 画面 | 选用的声音 |
+| --- | --- | --- |
+| `camera` | 留住这一刻 | 今汐 |
+| `map` | 嘉年华指南 | 卡提希娅 |
+| `letter` | 午后书页 | 莉莉 |
+| `cal01` | 01 月 · 暖冬，放学后 | 琳奈 |
+| `cal02` | 02 月 · 向春而行的午后 | 爱弥斯 |
+| `cal03` | 03 月 · 在同一片星光下 | 陆·赫斯 |
+| `cal04` | 04 月 · 甜光流转之刻 | 西格莉卡 |
+| `cal05` | 05 月 · 穿过紫藤的初夏 | 绯雪 |
+| `cal06` | 06 月 · 未醒的夏日梦 | 达妮娅 |
+| `cal07` | 07 月 · 关于未来的晴日 | 洛瑟菈 |
+| `cal08` | 08 月 · 暮色慢沉，集市归晚 | 穗穗 |
+| `cal09` | 09 月 · 雪落满庭时 | 清宵 |
+| `cal10` | 10 月 · 露台话佳夜 | 心 |
+| `cal11` | 11 月 · 共伞听秋雨 | 锁暝 |
+| `cal12` | 12 月 · 下一站，新的旅途 | 莉莉 |
+| `bubble` | [达妮娅 · 泡影的梦](https://github.com/xcw520/dsh-dania-theme/blob/main/assets/boot/dania-bubble.webp) | 达妮娅 |
+| `dawn` | [达妮娅 · 晨曦的泡](https://github.com/xcw520/dsh-dania-theme/blob/main/assets/boot/dania-dawn.webp) | 达妮娅 |
+| `summer` | [达妮娅 · 仲夏午后](https://github.com/xcw520/dsh-dania-theme/blob/main/assets/boot/dania-summer.webp) | 达妮娅 |
+| `twins` | [达妮娅 · 光影双生](https://github.com/xcw520/dsh-dania-theme/blob/main/assets/boot/dania-twins.webp) | 达妮娅 |
+| `fantasy` | [达妮娅 · 绮丽幻梦](https://github.com/xcw520/dsh-dania-theme/blob/main/assets/boot/dania-fantasy.webp) | 达妮娅 |
+
+## 其余 6 支与工程参考
+
+| 预设 ID | 名称 | 项目或版本 | 个人版接入方式 |
+| --- | --- | --- | --- |
+| `intro` | 守岸人 · 扫描 | [jiang050504/codex-shorekeeper-theme v3](https://github.com/jiang050504/codex-shorekeeper-theme/releases/tag/v3.0.0) | 读取本地原片及内嵌音轨 |
+| `xinyuehu` | 心月狐 | [Codex-Intro-Shuffle · 心月狐](https://github.com/gaojiayou39-svg/Codex-Intro-Shuffle/blob/main/portable/media/xinyuehu.mp4) | 本地视频和同名音效。描线节奏参考这支开场 |
+| `stareye` | 爱弥斯 · 星瞳回眸 | [Codex-Intro-Shuffle · 爱弥斯](https://github.com/gaojiayou39-svg/Codex-Intro-Shuffle/blob/main/portable/media/startup.mp4) | 本地视频和同名音效 |
+| `firefly` | 流萤 · 回眸 | [xtdf0224-boop/firefly-harness](https://github.com/xtdf0224-boop/firefly-harness/tree/main/public/boot) | 从个人提供的原始项目 ZIP 只读载入短片 |
+| `iuno` | 尤诺 · 抽卡短版 | [MrKLLM/DeepSeek-Iuno-Widget-Desktop](https://github.com/MrKLLM/DeepSeek-Iuno-Widget-Desktop/tree/main/assets/intro) | 保留 gacha-short.mp4 和原声，附[作者许可](../Web/Iuno-LICENSE.txt) |
+| `fluff` | 爱弥斯 · 飞行雪绒 | [Hksl66/codex-startup-flying-fluff v1](https://github.com/Hksl66/codex-startup-flying-fluff/releases/tag/v1.0.0) | 独立交互程序，需自行核验和安装 |
+
+## 运行组件
+
+- Windows 播放器采用 [Microsoft Edge WebView2 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40)。便携包保留 Microsoft 的许可文件。构建脚本会校验三个随包组件的 SHA-256。
+- 本地视频支持可选的 [mpv](https://github.com/mpv-player/mpv) 动态库，个人版使用 [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210)。公开包不附该库或交互程序。
+- **潮绘 · Tidelight** 由本项目的 SVG、JavaScript 和 CSS 绘制，没有角色素材、录音或配乐。项目名中的 Codex 与鸣潮用于指明适配目标和灵感来源。各商标及游戏素材归相应权利人所有。

@@ -1,0 +1,118 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+class Test {
+ static void Run(string media, string file, int count) {
+    string last="intro.mp4";
+    var perms=new HashSet<string>();
+    for(int loop=0;loop<40;loop++){
+        var bag=new HashSet<string>();
+        string perm="";
+        for(int i=0;i<count;i++){
+            var clip=new Rotation(media,file);
+            string id=Path.GetFileName(clip.FileName);
+            if(last==id || !bag.Add(id))throw new Exception("immediate repeat or duplicate");
+            clip.MarkShown();
+            last=id;perm+=id[0];
+        }
+        perms.Add(perm);
+    }
+    string original=File.ReadAllText(file);
+    new Rotation(media,file);
+    if(original!=File.ReadAllText(file))throw new Exception("consumed when not visible");
+    File.WriteAllText(file,"bad data");
+    new Rotation(media,file).MarkShown();
+    Console.WriteLine("Items={0} selections={1} permutations={2} adjacent repeats=0; abort + invalid state passed",count,40*count,perms.Count);
+    File.Delete(file);
+ }
+ public static void Main() {try{Suite();}catch(Exception e){Console.WriteLine(e.GetType()+" "+e.Message+" "+e.StackTrace); Environment.ExitCode=1;}} static void Suite(){
+    string root=Path.Combine(Environment.CurrentDirectory,"qa-"+Guid.NewGuid().ToString("N"));
+    string temp=Path.Combine(root,"Media");
+    string file=Path.Combine(temp,"history.txt");
+    Directory.CreateDirectory(temp);
+    Action<string> mock=f=>{Directory.CreateDirectory(Path.GetDirectoryName(f));File.WriteAllBytes(f,new byte[]{1});};
+    mock(Path.Combine(root,"libmpv-2.dll"));
+    for(int i=0;i<4;i++){
+        string f=Rotation.PathFor(temp,i);mock(f);
+        if(i!=0&&i!=3)mock(Path.ChangeExtension(f,"wav"));
+    }
+    Run(temp,file,4);
+    // A valid legacy cursor must have its own bit in the used set.
+    File.WriteAllText(file,"2,7,v11");
+    if(new Rotation(temp,file).Id!="fluff")throw new Exception("migration");
+    File.Delete(file);
+    File.Delete(Path.ChangeExtension(Rotation.PathFor(temp,1),"wav"));
+    Run(temp,file,3);
+    mock(Path.ChangeExtension(Rotation.PathFor(temp,1),"wav"));
+    Rotation.Archive=Path.Combine(root,"test.zip");
+    mock(Rotation.Archive);
+    string web=Path.Combine(root,"Web");
+    mock(Path.Combine(web,"index.html"));mock(Path.Combine(web,"presets.json"));
+    Action<string> voices=k=>{
+        foreach(string v in new[]{".json","-1.ogg","-2.ogg"})mock(Path.Combine(web,"voice",k+v));
+    };
+    for(int i=4;i<11;i++)mock(Rotation.PathFor(temp,i));
+    foreach(string key in new[]{"bubble","dawn","summer","twins","fantasy"}){
+        voices(key);mock(Path.Combine(web,"ink",key+".json")); mock(Path.Combine(web,"ink",key+".png"));
+    }
+    Run(temp,file,11);
+    File.Delete(Rotation.Archive);Run(temp,file,10);
+    mock(Rotation.Archive);
+    for(int i=11;i<14;i++)mock(Rotation.PathFor(temp,i));
+    foreach(string key in new[]{"camera","map","letter"}){
+        voices(key);mock(Path.Combine(web,"ink",key+".json")); mock(Path.Combine(web,"ink",key+".png"));
+    }
+    Run(temp,file,14);
+    // Missing ink or photo must not consume a calendar slot.
+    for(int m=1;m<=12;m++){
+        mock(Rotation.PathFor(temp,13+m));voices("cal"+m.ToString("00"));
+        mock(Path.Combine(web,"ink","cal"+m.ToString("00")+".json"));
+        mock(Path.Combine(web,"ink","cal"+m.ToString("00")+".png"));
+    }
+    string missing=Path.Combine(web,"voice","cal04-2.ogg");
+    File.Delete(missing);
+    if(Rotation.Calendar(temp).Length!=11)throw new Exception("Incomplete pair accepted");
+    mock(missing);
+    if(Rotation.Ink(temp).Length!=20)throw new Exception("Not all ink pairs loaded");
+    File.WriteAllText(file,"4,31,v11");
+    int countCal=0,regular=0;
+    var seen=new HashSet<string>();
+    string last="";
+    for(int year=2026;year<=2028;year++)for(int m=1;m<=12;m++){
+        for(int d=1;d<=DateTime.DaysInMonth(year,m);d++){
+            var today=new DateTime(year,m,d);
+            var original=File.ReadAllText(file);
+            new Rotation(temp,file,"cal09",today).MarkShown();
+            var noShow=new Rotation(temp,file,null,today);
+            if(File.ReadAllText(file)!=original)throw new Exception("Preview changed history");
+            for(int call=0;call<2;call++){
+                var a=new Rotation(temp,file,null,today);
+                bool special=call==0&&(d==1||d==11||d==21);
+                if(a.Id==last)throw new Exception("repeat");
+                if(a.Id.StartsWith("cal")!=special)throw new Exception("cadence "+today);
+                if(special){
+                    if(a.Id!="cal"+m.ToString("00"))throw new Exception("wrong month");
+                    countCal++;
+                }else{
+                    if(regular>=9){
+                        if((regular-9)%14==0)seen.Clear();
+                        if(!seen.Add(a.Id))throw new Exception("monthly interrupted shuffle");
+                    }
+                    regular++;
+                }
+                a.MarkShown();last=a.Id;
+            }
+        }
+    }
+    if(countCal!=108)throw new Exception("three years");
+    File.Delete(file);
+    foreach(int d in new[]{4,14,15,26,28}){
+        var a=new Rotation(temp,file,null,new DateTime(2028,2,d));
+        if(a.Id.StartsWith("cal")!=(d==4||d==15||d==28))throw new Exception("delayed consecutive");
+        a.MarkShown();
+    }
+    Console.WriteLine("Seasonal passed "+countCal+" slots "+regular+" regular draws, preview and migration OK");
+    if(Path.GetDirectoryName(root)!=Environment.CurrentDirectory||!Path.GetFileName(root).StartsWith("qa-"))throw new Exception("unexpected test directory");
+    Directory.Delete(root,true);
+ }
+}
