@@ -1,33 +1,88 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>潮绘 · Codex 开场放映室</title>
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>潮绘 · 逐镜手记</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 5%,#233140,transparent 60%),#0d1119;color:#f5f5f6;font:15px "Segoe UI","Microsoft YaHei UI",sans-serif}
-main{width:min(1080px,93vw,calc((100vh - 230px) * 1.78));min-width:min(93vw,650px);margin:auto;padding:4vh 0}
-header,.info{display:flex;align-items:center;justify-content:space-between;gap:1em}h1{font-size:22px;letter-spacing:.09em;font-weight:600;margin:0 0 20px}
-small,.info{color:#abbaca;font-size:13px}small{padding-bottom:15px}video{width:100%;display:block;background:#141921;border-radius:15px;aspect-ratio:16/9;box-shadow:0 15px 60px #0003}
-nav{display:flex;gap:10px;margin:16px 0}button{flex:1;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff07;color:#d1dae7;cursor:pointer;font:inherit;text-align:left;padding:13px 17px}
-b{display:block;font-size:12px;letter-spacing:.08em;color:#9fabbb;margin-bottom:5px}button:hover{background:#ffffff12}button[aria-pressed=true]{border-color:#e5c5d1;background:#f5ddec17;color:#fff}button[aria-pressed=true] b{color:#ffccde}
-input{accent-color:#fcbed7;vertical-align:middle}.info{gap:10px;flex-wrap:wrap}a{color:#dae6f5}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:600px){nav{flex-direction:column}button b{display:inline;margin-right:12px}h1{font-size:19px}small{font-size:11px}main{padding-top:25px}}
-</style></head><body><main>
-<header><h1>潮绘 <span style="font-weight:300;color:#a5b9cc">/</span> Codex 开场</h1><small>1080P　60 FPS　·　原声</small></header>
-<video controls playsinline preload="metadata" poster="docs/cover.jpg" src="Web/shows/cal02.mp4" aria-label="二月 · 向春而行的午后"></video>
-<nav aria-label="选择开场">
-<button aria-pressed="true"><b>01　/　爱弥斯</b>二月 · 向春而行的午后</button>
-<button aria-pressed="false"><b>02　/　锁暝</b>十一月 · 共伞听秋雨</button>
-<button aria-pressed="false"><b>03　/　达妮娅</b>泡影的梦</button>
-</nav>
-<div class="info"><label><input id="auto" type="checkbox" checked> 依次播放</label><span id="note">点击画面或片名播放，收笔后响起第一句原声。</span><a href="docs/SOURCES.md">素材来源 ↗</a></div>
-</main><script>
-const film=document.querySelector('video'),buttons=[...document.querySelectorAll('button')];
-const files=['cal02','cal11','bubble'];let current=0;
-film.volume=.65;
-function select(i){
- current=i;buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
- film.setAttribute('aria-label',buttons[i].innerText);
- film.src='Web/shows/'+files[i]+'.mp4';film.play().catch(()=>{document.querySelector('#note').textContent='请点击播放键开始放映。'});
+*{box-sizing:border-box}body{margin:0;background:#101416;color:#f5f3ed;font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color-scheme:dark;--accent:#f5cd96;--muted:#9ea9ac;--rule:#323a3d}
+button,input{font:inherit}button{padding:0;background:none;border:0;cursor:pointer;color:inherit}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.page{max-width:1660px;margin:auto;padding:0 4.6vw 36px}header,.row,.bar,.tools,.head{display:flex;align-items:center}header{height:80px;justify-content:space-between;border-bottom:1px solid var(--rule);margin-bottom:26px}
+h1,h2,h3,p{margin:0}h1{font:600 22px "Songti SC","SimSun",serif;letter-spacing:.08em}
+.logo{height:28px;width:34px;margin-right:13px;color:var(--accent)}.slash{color:#67777d;font-weight:200;margin:0 14px}header .sub{letter-spacing:.15em;color:#aeb8ba;font-size:14px}header .count{font:14px Consolas,monospace;color:var(--muted);letter-spacing:.14em}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,26%);gap:34px}article{min-width:0}aside{display:flex;flex-direction:column;min-height:0;height:0;min-height:100%}
+.screen{background:#080b0f;aspect-ratio:16/9;position:relative;border-radius:9px;overflow:hidden;isolation:isolate}video{width:100%;height:100%;object-fit:contain;display:block}
+.row{justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px}
+.meta{color:var(--accent);font-size:13px;letter-spacing:.08em;margin:0 0 4px}.meta i{font-style:normal;color:#9ba7ac;letter-spacing:.02em}
+h2{font:600 clamp(24px,2.24vw,37px)/1.42 "Songti SC","SimSun",serif;letter-spacing:.04em}
+#insight{color:#ccd2d3;margin:11px 0 23px;font-size:15px;line-height:1.85}#insight b{font-weight:550;color:#f8dda8;margin-right:.85em}
+.tools{gap:16px}.tools button{padding:9px 17px;border-radius:100px;background:#f1d19f;color:#242017;font-weight:650;font-size:14px}.tools button:hover{background:#ffe4bc}.tools label{font-size:14px;color:#cbd2d4;display:flex;gap:6px;align-items:center;cursor:pointer}
+input{accent-color:#f4c78a}
+#cuts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}#cuts button{text-align:left;min-width:0;color:var(--muted);font-size:13px}
+#cuts button:hover,#cuts button.active{color:var(--accent)}
+.shot{display:block;aspect-ratio:16/9;background-size:600% 100%;border-radius:4px;overflow:hidden}
+#cuts .shot{margin-bottom:7px;opacity:.84}#cuts button.active .shot,#cuts button:hover .shot{opacity:1;box-shadow:0 0 0 1.5px var(--accent)}
+small{font:12px/1.5 Consolas,monospace;float:right;margin-top:1px}
+h3{font-weight:550;font-size:19px}.head{justify-content:space-between}.head span{font:13px Consolas;color:var(--muted)}
+.bar{justify-content:space-between;gap:13px;margin:12px 0 8px;border-bottom:1px solid var(--rule)}
+.bar button{font-size:14px;color:var(--muted);padding:5px 0 11px;border-bottom:2px solid transparent}
+.bar button.on,.bar button:hover{color:var(--accent);border-color:currentColor}
+#list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#465458 transparent;flex:1}
+.item{display:grid;grid-template-columns:33% 1fr;gap:13px;padding:11px 10px;align-items:center;width:100%;border-radius:6px;color:#e5e7e6;text-align:left}
+.item:hover{background:#192225}.item[aria-current=true]{background:#2e2b25;color:var(--accent)}
+.item .shot{background-position:100% 0}
+.item span{min-width:0}.item strong{font-size:14px;display:block;line-height:1.55;font-weight:530}.item em{display:block;font-size:12px;line-height:1.8;color:var(--muted);font-style:normal}
+footer{margin-top:24px;padding-top:15px;border-top:1px solid var(--rule);font-size:12px;color:#8e9ca0}
+@media(max-width:980px){.page{padding:0 3vw 34px}main{gap:18px}small{display:none}}
+@media(max-width:825px){header{height:61px;margin-bottom:17px}main{grid-template-columns:1fr}aside{min-height:auto;height:auto}#list{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#cuts{gap:7px}.item{padding:8px;gap:8px}.item strong{font-size:13px}.row{margin-top:14px}.tools button{padding:6px 12px}}
+@media(max-width:540px){#list{grid-template-columns:1fr}#cuts{grid-template-columns:repeat(3,1fr)}header .count{display:none}#insight{font-size:14px}.item .shot{max-width:110px}}
+</style></head><body>
+<div class="page">
+<header><div class="barlogo head"><svg class="logo" viewBox="0 0 38 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 21C11 23 13 4 26 8S35 20 37 18M2 25C16 27 17 9 28 14Q32 19 37 23M16 27Q25 16 34 26M8 12V2M3 7H13"/></svg><h1>潮绘</h1><span class="slash">/</span><span class="sub">逐镜手记</span></div><span class="count">CODEX　·　60 FPS</span></header>
+<main><article>
+<div class="screen"><video id="v" controls playsinline preload="metadata"></video></div>
+<div class="row"><div><div class="meta" id="meta"></div><h2 id="title"></h2></div>
+<div class="tools"><label><input type="checkbox" id="continuous" checked> 连播</label><button id="start">播放本支</button></div></div>
+<p id="insight"></p>
+<div id="cuts"></div></article>
+<aside><div class="head"><h3>有声演示</h3><span id="number"></span></div><div class="bar" id="tabs"></div><div id="list"></div></aside>
+</main><footer>点选分镜可停在对应画面。选集只在本机播放，不会更改日常轮换和系统音量。　<a href="docs/SOURCES.md" style="color:var(--accent)">素材来源 ↗</a></footer></div>
+<script>
+'use strict';
+const items=[{"id":"cal02","title":"向春而行的午后","period":"2月","kind":"电影","anchor":"举起的手","desc":"爱弥斯抬起手，像是先看见了你。花瓣顺着手势飞到同伴身边，镜头再退到两人并肩走过的樱花路上。","who":"爱弥斯","voice":3.84,"secs":10.15},{"id":"cal11","title":"共伞听秋雨","period":"11月","kind":"电影","anchor":"伞骨和檐下的雨滴","desc":"伞骨给了雨滴一条路。视线从伞沿跟着水珠经过撑伞的人，直到落进水面，一圈涟漪带出整片秋色。","who":"锁暝","voice":3.89,"secs":9.55},{"id":"bubble","title":"泡影的梦","period":"达妮娅","kind":"PV","anchor":"水晶球里的倒影","desc":"先在球里看见一个小小的倒影，才会期待看清它是谁。亮边掠过镜头，泡影破开，达妮娅和星空一起出现。","who":"达妮娅","voice":3.81,"secs":9.666666666666666}];
+const $=id=>document.getElementById(id), v=$('v'), list=$('list'), tabs=$('tabs'), shots=$('cuts'), cont=$('continuous');
+let current=0,visible=items.map((_,i)=>i),group='全部',cutIndex=-1;
+const times=[43,84,140,215,270,398].map(n=>n/60), names=['落笔','显色','引镜','收笔','转景','全景'];
+const showFile=i=>'Web/shows/'+items[i].id+'.mp4';
+const strip=i=>'docs/'+items[i].id+'-strip.jpg';
+const still=(i,n)=>'<span class="shot" style="background-image:url('+strip(i)+');background-position:'+n*20+'% 50%"></span>';
+function choose(i,play=false){
+ const it=items[i];current=i;v.pause();v.src=showFile(i);v.setAttribute('aria-label',it.title);
+ if(!play){v.poster='docs/cover.jpg'}else v.removeAttribute('poster');
+ $('title').textContent=it.period+' · '+it.title;
+ $('meta').innerHTML=it.kind+'　<i>'+it.who+' 原声　 /　'+it.secs.toFixed(2)+' 秒</i>';
+ $('insight').innerHTML='<b>'+it.anchor+'</b>'+it.desc;
+ shots.replaceChildren();cutIndex=-1;
+ times.forEach((s,n)=>{const b=document.createElement('button');b.innerHTML=still(i,n)+names[n]+'<small>'+s.toFixed(2)+' s</small>';b.onclick=()=>{v.pause();v.removeAttribute('poster');v.currentTime=s};shots.appendChild(b)});
+ for(const b of list.children)b.setAttribute('aria-current',Number(b.dataset.index)===i);
+ if(play)v.play().catch(()=>{});
 }
-buttons.forEach((b,k)=>b.onclick=()=>select(k));
-film.onended=()=>{if(document.querySelector('#auto').checked&&current<2)select(current+1)};
+function filter(name){
+ group=name;
+ visible=items.map((_,i)=>i).filter(i=>name==='全部'||items[i].kind===name);
+ $('number').textContent=String(visible.length).padStart(2,'0')+' / 03';
+ for(const b of tabs.children)b.classList.toggle('on',b.textContent===name);
+ list.replaceChildren();
+ for(const i of visible){
+   const it=items[i],b=document.createElement('button');b.className='item';b.dataset.index=i;
+   b.setAttribute('aria-current',i===current);b.innerHTML=still(i,5)+'<span><strong>'+it.title+'</strong><em>'+it.period+' · '+it.anchor+'</em></span>';
+   b.onclick=()=>choose(i,true);list.appendChild(b);
+ }
+}
+for(const k of ['全部','电影','PV']){let b=document.createElement('button');b.textContent=k;b.onclick=()=>filter(k);tabs.appendChild(b)}
+v.volume=.65;
+v.onplay=()=>$('start').textContent='暂停播放';
+v.onpause=()=>$('start').textContent='继续播放';
+v.onended=()=>{let k=visible.indexOf(current)+1;if(cont.checked&&k<visible.length){
+ choose(visible[k],true);list.children[k].scrollIntoView({block:'nearest',behavior:'smooth'})}else $('start').textContent='重新播放'};
+v.ontimeupdate=()=>{let k=times.reduce((n,s,j)=>v.currentTime+.04>=s?j:n,-1);if(k!==cutIndex){cutIndex=k;[...shots.children].forEach((b,j)=>b.classList.toggle('active',j===k))}};
+$('start').onclick=()=>{if(v.paused){v.play().catch(()=>{})}else v.pause()};
+filter('全部');choose(0);
 </script></body></html>

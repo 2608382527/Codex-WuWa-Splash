@@ -43,3 +43,7 @@
 .env*
 __pycache__/
 *.pyc
+
+!docs/cal02-strip.jpg
+!docs/cal11-strip.jpg
+!docs/bubble-strip.jpg

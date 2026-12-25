@@ -1,8 +1,8 @@
 # 潮绘 · Codex WuWa Splash
 
-**把喜欢的图片做成 Windows 版 Codex 的有声启动动画。** 从手指、伞骨或一颗星的轮廓起笔，先让细节显色，再把人物从纸面托起。背景随画面里的光、雨和花瓣展开。收笔时响起第一句对白，第二句保留角色自己的停顿。
+**把喜欢的图片做成 Windows 版 Codex 的有声启动动画。** 爱弥斯挥手，樱花沿着手势飞到同伴身边。伞沿的雨滴落到水面，涟漪带出一整个秋天。每张画都从能讲故事的局部开始。收笔时响起第一句对白，第二句保留角色自己的停顿。
 
-[**下载 Windows x64 便携包**](https://github.com/2608382527/Codex-WuWa-Splash/releases/download/v1.1.0/Codex-WuWa-Splash-v1.1.0-win-x64.zip)　·　[版本与校验文件](https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.1.0)　·　[素材和录音出处](docs/SOURCES.md)　·　[制作 Skill](skills/codex-wuwa-splash/SKILL.md)
+[**下载 Windows x64 便携包**](https://github.com/2608382527/Codex-WuWa-Splash/releases/download/v1.2.0/Codex-WuWa-Splash-v1.2.0-win-x64.zip)　·　[版本与校验文件](https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0)　·　[素材和录音出处](docs/SOURCES.md)　·　[制作 Skill](skills/codex-wuwa-splash/SKILL.md)
 
 [![二月 · 向春而行的午后，爱弥斯挥手，花瓣随人物和背景依次显现](docs/cal02.webp)](Web/shows/cal02.mp4)
 
@@ -14,6 +14,14 @@
 | 锁暝 · 伞骨、雨线与红枫 · 9.55 秒 | 达妮娅 · 折射、涟漪与泡泡 · 9.67 秒 |
 
 首页动图无声。点击片名可打开 MP4 文件页。**下载包内含这三支 1080p 60 帧有声成片**，每支都有两句中文原声、同步字幕和 Codex 进度条。另附 26 个预设的配置与出处。其余作品的原始素材需自行准备。
+
+## v1.2.0 · 逐镜手记
+
+解压后打开 **`Preview.html`**，点选「落笔、显色、引镜、收笔、转景、全景」任一格，即可停在对应画面。每支片附有起笔的理由，勾选连播即可连续观看三支有声演示。
+
+[![二月的六帧分镜，从挥手到樱花路](docs/cal02-strip.jpg)](Web/shows/cal02.mp4)
+
+20 个绘图预设分成三种风格。电影式用视线和动作引导镜头，手绘式顺着笔触和颜色铺开，PV 式用光影与轮廓转场。镜头移动时，人物保持稳定。可以在[逐支设计说明](docs/SOURCES.md#逐镜设计)里对照每张画的起笔与转场。
 
 ## 下载后告诉 Codex
 
@@ -35,7 +43,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -Skill -Pr
 
 把图片和已有录音交给 Codex，告诉它你希望从哪里落笔。只有一张图也可以先做无声预览。
 
-> 用 $codex-wuwa-splash 把这张图做成一支开场。先勾勒手里的相机，镜头反光后拉远，人物向前浮出，让背景像光圈一样展开。用我附的两段录音，字幕靠左，在收笔时开口。先预览，保留原图和原来的作品。
+> 用 $codex-wuwa-splash 把这张图做成一支开场。先勾勒手里的相机，镜头对焦后拉远，把四个人收入同一张合影，让背景随光圈打开。用我附的两段录音，字幕靠左，在收笔时开口。先预览，保留原图和原来的作品。
 
 也可以用包里的导入工具。这个例子从16:9 画布宽度的 72%、高度的 68% 处起笔。将路径和文字换成自己的内容。省略配音及字幕参数即可制作无声版。
 
@@ -44,7 +52,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -Skill -Pr
 .\PlayAll.exe --one camera
 ```
 
-导入支持 PNG、JPG、WebP 和成对的 WAV、OGG、MP3、M4A。每段录音须在 0.15 至 12 秒之间，两段合计不超过 17 秒。图片等比放入画面。程序从图像边缘自动提取线条，采用近似主体范围。要细致分离发丝、伞骨和背景人物，可按[制作说明](skills/codex-wuwa-splash/references/workflow.md)添加手工路径和蒙版。
+导入支持 PNG、JPG、WebP 和成对的 WAV、OGG、MP3、M4A。每段录音须在 0.15 至 12 秒之间，两段合计不超过 17 秒。图片等比放入画面。程序按指定位置寻找附近的轮廓，自动提取线条并估计主体范围。新图使用所选预设的节奏与配色，精修演示另有逐张绘制的笔触。要细致分离发丝、伞骨和背景人物，可按[制作说明](skills/codex-wuwa-splash/references/workflow.md)添加手工路径和蒙版。
 
 个人作品保存在 `Web/custom/预设名/`。每个预设一个位置，重复导入会保留旧作。同一位置优先播放个人作品，其次是 `Web/shows` 的成片，最后使用源图配音方案。把对应的个人作品目录移出即可恢复。可选模板和声音索引见[预设清单](Web/presets.json)。已有兼容的语音库 ZIP 时，使用[本地配音导入器](skills/codex-wuwa-splash/scripts/import_voices.py)检查和导入，录音不会上传。
 

@@ -38,7 +38,19 @@ sealed class Player: Form {
     public int result;
     public bool test,skipTest;
     bool started,closing,armed;
-    long next;
+    long next, loadingDeadline, shownAt;
+    // No keyboard hook. Abort a late overlay if another user action took place.
+    [StructLayout(LayoutKind.Sequential)]
+    struct InputStamp { public uint size, time; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref InputStamp stamp);
+    static uint LastAction(){
+        InputStamp stamp=new InputStamp{size=8};
+        return GetLastInputInfo(ref stamp)?stamp.time:0;
+    }
+    uint firstAction;
+    bool YieldIfLate(long ms){
+        return !test && ms>3200 && firstAction!=0 && firstAction!=LastAction();
+    }
     readonly CodexMeter meter=new CodexMeter();
     IntPtr ctx;
     readonly Rotation clip;
@@ -69,7 +81,7 @@ sealed class Player: Form {
         return data;
     }
     protected override void OnShown(EventArgs e){
-        base.OnShown(e);clock.Start();
+        base.OnShown(e);firstAction=LastAction();clock.Start();
         try{
             string file=clip.FileName;
             if(test)Console.WriteLine(Path.GetFileName(file));
@@ -83,8 +95,18 @@ sealed class Player: Form {
             Option("osc","no");Option("osd-level","0");Option("input-default-bindings","no");
             Option("input-vo-keyboard","no");Option("input-cursor","no");
             Option("vo","gpu");Option("gpu-api","d3d11");
-            string card=Nvidia();if(card!=null)Option("d3d11-adapter",card);if(test)Console.WriteLine("adapter="+card);
+            string card=Nvidia();if(card!=null)Option("d3d11-adapter",card);if(test)Console.WriteLine("adapter="+(card??"system"));
             Option("hwdec","d3d11va,auto-safe");
+            // The local renders are seekable fast-start MP4s with H.264 and AAC.
+            if(clip.IsRendered){
+                Option("demuxer","lavf");
+                Option("demuxer-lavf-format","mov");
+                Option("gpu-context","d3d11");
+                Option("demuxer-readahead-secs","0.75");
+                Option("cache","no");
+                Option("demuxer-lavf-analyzeduration","0.12");
+                Option("vd-lavc-threads","3");
+            }
             Option("scale","lanczos");Option("scale-blur","0.94");Option("scale-antiring","0.85");
             Option("cscale",clip.Upscale?"bicubic_fast":"bilinear");Option("cscale-antiring","0.70");
             Option("dscale",clip.Upscale?"mitchell":"bilinear");
@@ -94,6 +116,9 @@ sealed class Player: Form {
             var args=new IntPtr[]{Utf8("loadfile"),Utf8(file),IntPtr.Zero};
             try{if(mpv_command(ctx,args)<0)throw new Exception("loadfile");}
             finally{Marshal.FreeHGlobal(args[0]);Marshal.FreeHGlobal(args[1]);}
+            // Opening Codex and linking libmpv are outside the file-open budget.
+            loadingDeadline=Math.Min(15000L,clock.ElapsedMilliseconds+6500);
+            if(test) Console.WriteLine("load requested {0}ms",clock.ElapsedMilliseconds);
             tick.Start();
         }catch(Exception ex){if(test)Console.WriteLine(ex);Finish(3);}
     }
@@ -125,7 +150,7 @@ sealed class Player: Form {
     void Poll(){
         long ms=clock.ElapsedMilliseconds;
         if(closing)return;
-        if(ms>21000 || (!started && ms>3200)){Finish(5);return;}
+        if(!started && YieldIfLate(ms)){Finish(0);return;}
         for(int i=0;i<32;i++){
             IntPtr ev=mpv_wait_event(ctx,0);
             int type=Marshal.ReadInt32(ev);
@@ -135,8 +160,13 @@ sealed class Player: Form {
                 if(test)Console.WriteLine("EOF reason="+reason);
                 Finish(started&&reason==0?0:6);return;
             }
+            if(type==8 && !started){ // MPV_EVENT_FILE_LOADED: decoder is opening
+                loadingDeadline=Math.Min(15000L,ms+6500);
+                if(test)Console.WriteLine("file ready {0}ms",ms);
+            }
             if(type==21 && !started){
-                started=true;
+                if(YieldIfLate(clock.ElapsedMilliseconds)){Finish(0);return;}
+                shownAt=ms;started=true;
                 if(test)Console.WriteLine("start {0}ms {1}x{2} {3} {4} {5} {6} audio={7}",ms,Read("width"),Read("height"),Read("current-vo"),Read("hwdec-current"),Read("scale"),Read("sharpen"),Read("aid"));
                 else{
                     var focus=Native.Foreground();if((focus!=target && focus!=Handle)||!Native.Usable(target)){Finish(0);return;}
@@ -147,6 +177,12 @@ sealed class Player: Form {
                 if(mpv_set_property_string(ctx,"pause","no")<0){Finish(7);return;}
                 if(test) Console.WriteLine("audio-codec="+Read("audio-codec-name")+" active="+Read("current-ao")+" mute="+Read("mute"));
             }
+        }
+        // Always drain queued readiness and EOF messages before testing timeouts.
+        if(!started && ms>loadingDeadline){Finish(5);return;}
+        if(started){
+            ms-=shownAt;
+            if(ms>21000){Finish(5);return;}
         }
         if(started&&!clip.IsRendered)meter.Update(ctx,ms,ClientSize,test);
         if(!test){

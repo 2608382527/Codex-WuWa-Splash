@@ -44,7 +44,7 @@ foreach($name in 'cal02','cal11','bubble'){
 foreach($f in 'Preview.html','Install.ps1','Import-Photo.ps1','AGENTS.md','LICENSE','README.md','Source\WebView2-LICENSE.txt'){
     Copy-Item -LiteralPath $f -Destination $target
 }
-Copy-Item -LiteralPath 'docs\SOURCES.md','docs\cover.jpg','docs\cal02.webp','docs\cal11.webp','docs\bubble.webp' -Destination "$target\docs"
+Copy-Item -LiteralPath 'docs\SOURCES.md','docs\cover.jpg','docs\cal02.webp','docs\cal11.webp','docs\bubble.webp','docs\cal02-strip.jpg','docs\cal11-strip.jpg','docs\bubble-strip.jpg' -Destination "$target\docs"
 $allowed=@('SKILL.md','agents\openai.yaml','references\workflow.md','scripts\import_voices.py')
 foreach($file in $allowed){
     $rel="skills\codex-wuwa-splash\$file"
