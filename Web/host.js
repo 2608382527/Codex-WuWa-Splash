@@ -1,9 +1,11 @@
 'use strict';
-const id=location.search.slice(1), send=s=>chrome.webview.postMessage(s);
+const route=location.search.slice(1), imported=route.startsWith('own-'), film=route==='demo'||route.startsWith('film-');
+const id=route==='demo'?'cal02':route.replace(/^(?:own|film)-/,'');
+const send=s=>chrome.webview.postMessage(s);
 let live=false,done=false,audio=false,video,frames=0,slow=0,last=0;
 function tick(t){if(done)return;if(last&&t-last>55)slow++;last=t;frames++;requestAnimationFrame(tick)}
 function ready(){if(live)return;live=true;
- if(video)gauge(document.body,'right',id==='iuno'?'#abdeff':'#ffdda7',()=>[video.currentTime,video.duration],.22);
+ if(video&&!film)gauge(document.body,'right',id==='iuno'?'#abdeff':'#ffdda7',()=>[video.currentTime,video.duration],.22);
  send('ready');requestAnimationFrame(tick)}
 function finish(){
  if(done)return;done=true;
@@ -21,7 +23,12 @@ function monitor(el){
 function script(src){return new Promise((ok,bad)=>{let e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>bad(src);document.head.append(e)})}
 async function readJSON(path){const r=await fetch(path);if(!r.ok)throw Error(path);return r.json()}
 async function run(){
- if(id==='demo'){await script('demo.js');return startDemo()}
+ if(!/^(?:[a-z]{3,10}|cal(?:0[1-9]|1[0-2]))$/.test(id))throw Error('Invalid ID');
+ if(film){
+  const v=video=document.createElement('video');v.id='movie';v.playsInline=true;v.volume=.65;
+  document.body.append(v);monitor(v);v.onplaying=ready;v.onended=finish;
+  v.src='shows/'+id+'.mp4';await v.play();return;
+ }
  if(id==='firefly'){
   let v=video=document.createElement('video');v.id='movie';v.muted=true;document.body.append(v);
   const sound=new Audio('dawn.wav');monitor(sound);sound.volume=.8;
@@ -42,10 +49,6 @@ async function run(){
  }
  const catalog=await readJSON('presets.json');
  if(!Object.hasOwn(catalog,id)||catalog[id].kind!=='ink')throw Error('Unknown preset');
- recipe=catalog[id];calendar=!!recipe.month;special=recipe.framed?[recipe.title,recipe.accent,recipe.side,recipe.zoom]:null;
- photoPath=recipe.files[0].replace(/^Web\//,'');
- await Promise.all([script('pencil.js'),script('dania.js')]);
- const [_,bank]=await Promise.all([Pencil.load(),prepareLines()]);
- const el=document.createElement('div');el.id='dn-boot';document.body.appendChild(el);
- runBoot(finish,bank);ready();
+ await Promise.all([script('kinetic.js'),script('trace.js'),script('dania.js')]);
+ await runBoot(catalog[id]);
 }

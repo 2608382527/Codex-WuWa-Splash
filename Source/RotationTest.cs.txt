@@ -3,7 +3,7 @@ using System.IO;
 using System.Collections.Generic;
 class Test {
  static void Run(string media, string file, int count) {
-    string last="intro.mp4";
+    string last=null;
     var perms=new HashSet<string>();
     for(int loop=0;loop<40;loop++){
         var bag=new HashSet<string>();
@@ -112,6 +112,18 @@ class Test {
         a.MarkShown();
     }
     Console.WriteLine("Seasonal passed "+countCal+" slots "+regular+" regular draws, preview and migration OK");
+    string minimal=Path.Combine(root,"sample","Media");
+    string demo=Path.Combine(root,"sample","Web");
+    mock(Path.Combine(demo,"index.html"));
+    foreach(string key in new[]{"cal02","cal11","bubble"})mock(Path.Combine(demo,"shows",key+".mp4"));
+    Run(minimal,Path.Combine(root,"sample-state"),3);
+    mock(Path.Combine(demo,"custom","camera","config.json"));
+    var custom=new Rotation(minimal,null,"camera");
+    if(!custom.IsWeb||Rotation.WebKey(minimal,custom.Id)!="own-camera")throw new Exception("custom route");
+    if(!new Rotation(minimal,null,"cal02").IsWeb)throw new Exception("WebView2 film route");
+    mock(Path.Combine(root,"sample","libmpv-2.dll"));
+    var film=new Rotation(minimal,null,"cal02");
+    if(film.IsWeb||!film.IsRendered||!film.FileName.EndsWith("cal02.mp4"))throw new Exception("native film route");
     if(Path.GetDirectoryName(root)!=Environment.CurrentDirectory||!Path.GetFileName(root).StartsWith("qa-"))throw new Exception("unexpected test directory");
     Directory.Delete(root,true);
  }

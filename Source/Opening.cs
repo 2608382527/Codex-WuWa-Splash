@@ -22,6 +22,7 @@ sealed class Opening:Form {
  bool closing,shown,armed;
  public int result=9;
  string id{get{return list[index];}}
+ string address;
  public Opening(Rectangle box,Rotation clip,IntPtr hwnd,bool check,bool show,bool quick,string[] queue){
    rect=box;sel=clip;target=hwnd;test=check;preview=show;skip=quick;list=queue??new[]{clip.Id};
    AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.Manual;FormBorderStyle=FormBorderStyle.None;
@@ -33,7 +34,9 @@ sealed class Opening:Form {
  void Log(string s){if(test||preview)Console.WriteLine(id+" "+sw.ElapsedMilliseconds+"ms "+s);}
  void Next(){
    sw.Restart();shown=false;Text="启动预览 · "+id+"   "+(index+1)+" / "+list.Length;
-   web.CoreWebView2.Navigate("https://intro.localhost/index.html?"+id);
+   string media=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Media");
+   address="https://intro.localhost/index.html?"+Rotation.WebKey(media,id);
+   web.CoreWebView2.Navigate(address);
  }
  protected override async void OnShown(EventArgs e){
    base.OnShown(e);sw.Start();timer.Start();
@@ -50,7 +53,7 @@ sealed class Opening:Form {
     c.PermissionRequested+=(s,n)=>n.State=CoreWebView2PermissionState.Deny;
     c.SetVirtualHostNameToFolderMapping("intro.localhost",Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web"),CoreWebView2HostResourceAccessKind.Deny);
     c.WebMessageReceived+=(s,m)=>{
-      if(closing||m.Source!="https://intro.localhost/index.html?"+id)return;
+      if(closing||m.Source!=address)return;
       var str=m.TryGetWebMessageAsString();
       BeginInvoke((Action)(()=>{if(!closing)try{ProcessMessage(str);}catch(Exception ex){Log(ex.Message);Advance(1);}}));
     };

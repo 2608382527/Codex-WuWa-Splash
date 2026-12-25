@@ -42,9 +42,9 @@ sealed class CodexMeter {
         bool first=progress<0;progress=pct;size=viewport;
         int w=Math.Max(640,Math.Min(1920,(int)Math.Round(1080.0*size.Width/size.Height)));
         int h=(int)Math.Round((double)w*size.Height/size.Width);
-        int x=w-464,y=h-143;
-        string plate=Ass(x,y,@"\p1\1c&H21150C&\1a&H77&","m 16 0 l 392 0 b 402 0 408 6 408 16 l 408 82 b 408 92 402 98 392 98 l 16 98 b 6 98 0 92 0 82 l 0 16 b 0 6 6 0 16 0");
-        string icon=Ass(x+24,y+25,@"\p1\1c&HFFFFFF&","m 0 2 l 3 0 16 11 3 23 0 20 11 11 0 2 m 18 20 l 33 20 33 23 18 23");
+        int x=w-472,y=h-151;
+        string plate=Ass(x,y,@"\p1\1c&H28170E&\1a&H80&","m 16 0 l 392 0 b 402 0 408 6 408 16 l 408 82 b 408 92 402 98 392 98 l 16 98 b 6 98 0 92 0 82 l 0 16 b 0 6 6 0 16 0");
+        string icon=Ass(x+23,y+21,@"\p1\1c&HFFFFFF&","m 11 29 b -1 29 -3 16 5 12 b 6 1 21 -2 27 7 b 42 7 43 29 27 29 l 11 29 m 11 26 l 27 26 b 39 26 38 9 26 10 b 19 1 9 4 8 14 b 1 18 3 26 11 26 m 12 13 l 14 11 21 17 14 23 12 21 17 17 12 13 m 22 20 l 30 20 30 23 22 23");
         string title=Ass(x+69,y+11,@"\fnSegoe UI Semibold\fs46\1c&HFFFFFF&","Codex");
         string number=Ass(x+320,y+25,@"\fnConsolas\fs26\1c&HFFFFFF&",pct.ToString().PadLeft(3)+"%");
         string rail=Ass(x+25,y+68,@"\p1\1c&HFFFFFF&\1a&HA0&","m 0 0 l 358 0 358 5 0 5");

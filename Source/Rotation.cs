@@ -10,7 +10,15 @@ sealed class Rotation {
     const int regular=14;
     public static string Archive=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Packages","firefly-harness-main.zip");
     public readonly string FileName,Id;
-    public readonly bool IsWeb,IsScan,Upscale,IsInteractive;
+    public readonly bool IsWeb,IsScan,Upscale,IsInteractive,IsRendered;
+    static bool InkIndex(int i){return i>=4 && i<26 && i!=9 && i!=10;}
+    static string Film(string media,string key){return Path.Combine(Web(media),"shows",key+".mp4");}
+    static bool Own(string media,string key){return Has(Path.Combine(Web(media),"custom",key,"config.json"));}
+    public static string WebKey(string media,string key){
+        if(key=="demo")return "demo";
+        if(key=="firefly"||key=="iuno")return key;
+        return Own(media,key)?"own-"+key:Has(Film(media,key))?"film-"+key:key;
+    }
     readonly string stateFile,nextState;
     static string Key(int i){return i<regular?names[i]:"cal"+(i-regular+1).ToString("00",CultureInfo.InvariantCulture);}
     static string Web(string media){return Path.Combine(Path.GetDirectoryName(media),"Web");}
@@ -32,6 +40,9 @@ sealed class Rotation {
     }
     static bool Has(string path){var f=new FileInfo(path);return f.Exists&&f.Length>0;}
     public static bool Available(string media,int i){
+        if(InkIndex(i) && (Own(media,Key(i)) || Has(Film(media,Key(i))))) {
+            return Has(Path.Combine(Web(media),"index.html")) || (!Own(media,Key(i)) && Has(Path.Combine(Path.GetDirectoryName(media),"libmpv-2.dll")));
+        }
         var f=PathFor(media,i);
         if(!Has(f))return false;
         if(i==3)return true;
@@ -56,11 +67,11 @@ sealed class Rotation {
     internal Rotation(string media,string state,string probe,DateTime day){
         stateFile=probe==null?state:null;
         if(probe=="demo"){Id="demo";IsWeb=true;return;}
-        int last=0,used=0,stamp=0,previous=-1;
+        int last=-1,used=0,stamp=0,previous=-1;
         if(stateFile!=null && File.Exists(stateFile)){
             var pair=File.ReadAllText(stateFile).Trim().Split(',');
             int i,m;
-            if(pair.Length==5 && pair[2]=="seasons1"&&int.TryParse(pair[0],out i)&&i>=-1&&i<regular&&int.TryParse(pair[1],out m)&&m>=0&&m<(1<<regular)){
+            if(pair.Length==5 && (pair[2]=="seasons1"||pair[2]=="samples")&&int.TryParse(pair[0],out i)&&i>=-1&&i<26&&int.TryParse(pair[1],out m)&&m>=0&&m<(1<<26)){
                 last=i;used=m;
                 if(!int.TryParse(pair[3],out stamp))stamp=0;
                 if(!int.TryParse(pair[4],out previous))previous=-1;
@@ -71,18 +82,23 @@ sealed class Rotation {
         }
         int available=0;
         for(int i=0;i<regular;i++)if(Available(media,i))available|=1<<i;
+        // With only the three packaged films available, all three are an introductory shuffle.
+        // As soon as the user adds their own material, restore normal month-aware selection.
+        bool samples=available==(1<<4)&&Has(Film(media,"bubble"))&&Has(Film(media,"cal02"))&&Has(Film(media,"cal11"))
+            && !Own(media,"bubble") && !Own(media,"cal02") && !Own(media,"cal11") && Calendar(media).Length==2;
+        if(samples)available|=(1<<15)|(1<<24);
+        else if(last>=regular){last=-1;used=0;}
         int month=regular+day.Month-1;
         int slot=(day.Year*100+day.Month)*10+(day.Day<=10?1:day.Day<=20?2:3);
         int selected=-1;
         if(probe!=null){
             for(int i=0;i<regular+12;i++)if(Key(i)==probe){selected=i;break;}
             if(selected<0||!Available(media,selected))throw new ArgumentException("Unavailable preview "+probe);
-        }else if(stamp!=slot&&previous!=month&&Available(media,month)){
+        }else if(!samples&&stamp!=slot&&previous!=month&&Available(media,month)){
             selected=month;stamp=slot;previous=month;
         }else{
             if(available==0){
-                if(!Has(Path.Combine(Web(media),"demo.js")))throw new FileNotFoundException("No ordinary opening available");
-                stateFile=null;Id="demo";IsWeb=true;return;
+                throw new FileNotFoundException("No ordinary opening available");
             }
             int avoid=last<0?0:1<<last;
             int pool=available&~used&~avoid;
@@ -91,14 +107,16 @@ sealed class Rotation {
                 if(pool==0)pool=available;
             }
             var choices=new List<int>();
-            for(int i=0;i<regular;i++)if((pool&(1<<i))!=0)choices.Add(i);
+            for(int i=0;i<26;i++)if((pool&(1<<i))!=0)choices.Add(i);
             selected=choices[new Random(Guid.NewGuid().GetHashCode()).Next(choices.Count)];
             last=selected;used|=1<<selected;previous=selected;
         }
-        Id=Key(selected); IsWeb=selected>=4&&selected!=10;
+        Id=Key(selected);
+        IsRendered=InkIndex(selected)&&!Own(media,Id)&&Has(Film(media,Id));
+        IsWeb=selected>=4&&selected!=10&&(!IsRendered||!Has(Path.Combine(Path.GetDirectoryName(media),"libmpv-2.dll")));
         IsScan=selected==0;Upscale=IsScan;IsInteractive=selected==3;
-        FileName=PathFor(media,selected);
-        nextState=last+","+used+",seasons1,"+stamp+","+previous;
+        FileName=IsRendered?Film(media,Id):PathFor(media,selected);
+        nextState=last+","+used+","+(samples?"samples":"seasons1")+","+stamp+","+previous;
     }
     public void MarkShown(){
         if(stateFile==null)return;

@@ -1,55 +1,69 @@
 # 潮绘 · Codex WuWa Splash
 
-给 Windows 版 Codex 加一段可以跳过的开场。几根线先落在局部，画面慢慢展开，主体和背景依次显色，最后出现 Codex 进度条。客户端同步启动，保留原来的直达入口。
+**把喜欢的图片做成 Windows 版 Codex 的有声启动动画。** 从手指、伞骨或一颗星的轮廓起笔，先让细节显色，再把人物从纸面托起。背景随画面里的光、雨和花瓣展开。收笔时响起第一句对白，第二句保留角色自己的停顿。
 
-![潮绘的原创灯塔开场，月光下的海面和 Codex 进度](docs/tidelight.jpg)
+[**下载 Windows x64 便携包**](https://github.com/2608382527/Codex-WuWa-Splash/releases/download/v1.1.0/Codex-WuWa-Splash-v1.1.0-win-x64.zip)　·　[版本与校验文件](https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.1.0)　·　[素材和录音出处](docs/SOURCES.md)　·　[制作 Skill](skills/codex-wuwa-splash/SKILL.md)
 
-[下载 Windows 便携版](https://github.com/2608382527/Codex-WuWa-Splash/releases/latest) · [26 支预设及上游链接](docs/SOURCES.md) · [制作 Skill](skills/codex-wuwa-splash/SKILL.md) · [配置文件](Web/presets.json)
+[![二月 · 向春而行的午后，爱弥斯挥手，花瓣随人物和背景依次显现](docs/cal02.webp)](Web/shows/cal02.mp4)
 
-## 第一次使用
+**二月 · 向春而行的午后**　爱弥斯　[播放有声成片](Web/shows/cal02.mp4)　·　10.15 秒
 
-1. **只看效果**。解压后双击 `Preview.html`，浏览器直接运行原创灯塔动画。按刷新可重播。源码 ZIP 也能这样打开。
-2. **预览已配置的开场**。Windows x64 便携版双击 `PlayAll.exe`。空素材目录显示灯塔。Esc 退出预览，不改变日常轮换。
-3. **带动画启动**。有 Microsoft Store 版 Codex 和 Edge WebView2 Runtime 时，双击 `CodexSplash.exe`。可手动为它建一个快捷方式。原入口仍可直达，启动器不改 Codex 安装目录、主题或系统音量。
+| [十一月 · 共伞听秋雨](Web/shows/cal11.mp4) | [达妮娅 · 泡影的梦](Web/shows/bubble.mp4) |
+| --- | --- |
+| [![从伞骨开始，雨滴沿伞沿下落](docs/cal11.webp)](Web/shows/cal11.mp4) | [![球面星芒起笔，粉蓝泡影浮起](docs/bubble.webp)](Web/shows/bubble.mp4) |
+| 锁暝 · 伞骨、雨线与红枫 · 9.55 秒 | 达妮娅 · 折射、涟漪与泡泡 · 9.67 秒 |
 
-普通开场支持 Esc、空格、回车和单击跳过。切换到其他程序时退出。进度条表示当前演出进度。飞行雪绒沿用自己的交互逻辑。
+首页动图无声。点击片名可打开 MP4 文件页。**下载包内含这三支 1080p 60 帧有声成片**，每支都有两句中文原声、同步字幕和 Codex 进度条。另附 26 个预设的配置与出处。其余作品的原始素材需自行准备。
 
-## 包里有什么
+## 下载后告诉 Codex
 
-公开版含 **1 支可直接播放的原创无声示例和 26 份开场配置**。角色原图、录音、游戏视频和精细线稿均不随包分发。请使用有权使用的本地素材，出处和预设 ID 见[来源表](docs/SOURCES.md)。
+下载上面的 **win-x64.zip**，完整解压到想保留的位置。在 Codex 中选中解压的文件夹，或者把 ZIP 的本地路径发给 Codex，然后复制这句话。
 
-- 14 个常规槽位按轮随机，同一轮不重复，跨轮避开上一支。
-- 12 个独立月历槽位按本地时间在 1 至 10 日、11 至 20 日、21 日至月底各触发一次。错过的时段不补播。
-- 其中 20 支支持逐笔描线和两句原声。第一句在收笔时开始，第二句按第一句的实际长度和停顿接入。字幕跟随音频时钟。
+> 请帮我配置这个潮绘启动动画包。若还在 ZIP 里，先完整解压到我的用户目录长期保存。看一下 README 和包里的 Skill，保留我原来的 Codex 快捷方式与已有作品，另建一个带动画的入口，安装配套 Skill，先给我播放二月的有声预览。不要修改客户端或系统音量。
 
-## 配置一支开场
-
-以嘉年华地图 `map` 为例，先准备符合使用条件的原图和录音。将图片放到 `Web/asset/festival/map.png`。在解压目录中运行以下命令，需要 Python 3.9 或更新版本。将示例压缩包路径换成本机文件。
+- **想先看看**　双击 `Preview.html`，在浏览器里点播或连播。也可以运行 `PlayAll.exe`。预览不计入轮换。
+- **想直接用**　双击 `CodexSplash.exe`。客户端同步打开，按 Esc、空格、回车或单击可跳过普通开场，切到别的程序也会结束。进度条显示动画播放进度。
+- **想手动安装**　在解压目录运行下方命令。新入口叫“Codex · 潮绘”，指向当前文件夹，请保留该目录。系统需要 Windows x64、Store 版 Codex 和 Edge WebView2 Runtime。未安装游戏也能用。
 
 ```powershell
-python .\skills\codex-wuwa-splash\scripts\import_voices.py .\voices.zip --root . --only map --check
-python .\skills\codex-wuwa-splash\scripts\import_voices.py .\voices.zip --root . --only map
-.\PlayAll.exe --one map
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -Skill -Preview
 ```
 
-导入器从兼容目录读取两条 OGG 和元数据，写到 Web/voice。首条命令只检查。再次导入同一 ID 会更新原有文件。若缺少精细的笔画和蒙版，播放器按图像边缘自动描线，主体显色范围使用近似位置。想要更准确的发丝和轮廓，请按[制作说明](skills/codex-wuwa-splash/references/workflow.md)准备 Web/ink 文件。
+只装 Skill 可以加 `-NoShortcut`。安装脚本会保留已存在的同名 Skill 和指向其他位置的同名快捷方式。移除时先备份自己的作品，再移走新增入口和解压目录。轮换记录和播放缓存位于 `%LOCALAPPDATA%\CodexWuWaSplash`。
 
-连播可用 `--ink`、`--festival`、`--calendar`、`--additions` 或 `--demo`。只播放素材齐全的项目。四支直接视频的日常播放还要在程序旁提供兼容的 x64 libmpv-2.dll。仅在信任来源时放入交互程序，启动器会运行配置位置的 FlyingFluff.exe。不要把未知媒体包中的程序或 DLL 覆盖进安装目录。
+## 用自己的图片制作开场
 
-## 复用 Skill
+把图片和已有录音交给 Codex，告诉它你希望从哪里落笔。只有一张图也可以先做无声预览。
 
-把 `skills/codex-wuwa-splash` 整个文件夹放到用户的 Codex 技能目录，通常是 `~/.codex/skills`，再用 `$codex-wuwa-splash` 描述图片、音频和预览需求。也可直接读文件里的制作方法。
+> 用 $codex-wuwa-splash 把这张图做成一支开场。先勾勒手里的相机，镜头反光后拉远，人物向前浮出，让背景像光圈一样展开。用我附的两段录音，字幕靠左，在收笔时开口。先预览，保留原图和原来的作品。
+
+也可以用包里的导入工具。这个例子从16:9 画布宽度的 72%、高度的 68% 处起笔。将路径和文字换成自己的内容。省略配音及字幕参数即可制作无声版。
+
+```powershell
+.\Import-Photo.ps1 -Image .\photo.png -Preset camera -X 0.72 -Y 0.68 -Side left -Voice1 .\first.wav -Voice2 .\second.ogg -Speaker '旅人' -Line1 '准备好了吗？' -Line2 '一起出发吧。'
+.\PlayAll.exe --one camera
+```
+
+导入支持 PNG、JPG、WebP 和成对的 WAV、OGG、MP3、M4A。每段录音须在 0.15 至 12 秒之间，两段合计不超过 17 秒。图片等比放入画面。程序从图像边缘自动提取线条，采用近似主体范围。要细致分离发丝、伞骨和背景人物，可按[制作说明](skills/codex-wuwa-splash/references/workflow.md)添加手工路径和蒙版。
+
+个人作品保存在 `Web/custom/预设名/`。每个预设一个位置，重复导入会保留旧作。同一位置优先播放个人作品，其次是 `Web/shows` 的成片，最后使用源图配音方案。把对应的个人作品目录移出即可恢复。可选模板和声音索引见[预设清单](Web/presets.json)。已有兼容的语音库 ZIP 时，使用[本地配音导入器](skills/codex-wuwa-splash/scripts/import_voices.py)检查和导入，录音不会上传。
+
+## 播放规则
+
+| 模式 | 行为 |
+| --- | --- |
+| 刚解压的三支示例 | 三支一起随机，每轮各播一次，跨轮避开上一支 |
+| 配置自己的作品后 | 常规区最多 14 支，按轮随机。当月月历独立计次，在 1–10 日、11–20 日和 21 日至月底首次启动时插播一次。没有当月素材就跳过 |
+| 原片与交互 | 20 个绘图预设以外，还有 4 个直接视频、1 个归档视频和 1 个交互入口。素材齐全才会进入轮换 |
+
+`PlayAll.exe --demo` 点播二月，`--one cal11` 点播十一月。可用 `--ink`、`--calendar`、`--festival` 分组预览。重复的月历会顺延到下一次机会，错过的时段不补播。原图里的日历年份保持不变。
 
 ## 从源码构建
 
-在 Windows x64 上使用 .NET Framework 4.8 和 PowerShell。默认从 NuGet 获取固定版本的 WebView2 SDK。已有三份匹配的 DLL 时可用 `-SdkDir` 指定所在目录离线构建。输出位置使用空目录。
+Windows x64、PowerShell、.NET Framework 4.8。运行 `.\build.ps1 -OutputFolder dist -Test`。默认从 NuGet 获取锁定版本的 WebView2 SDK。已有三个匹配 DLL 时传入 `-SdkDir` 可以离线构建。源码 ZIP 可直接打开 Preview.html，Windows 可执行程序请用便携包或自行构建。
 
-```powershell
-.\build.ps1 -OutputFolder dist -Test
-```
+原片播放可选用兼容的 x64 libmpv。飞行雪绒需要单独准备上游交互程序。请只使用可信的可执行文件和 DLL。
 
-测试覆盖常规轮换、缺件、旧记录迁移、月历、闰年和预览隔离。公开版的状态与 WebView2 缓存位于 `%LOCALAPPDATA%\CodexWuWaSplash`。卸载时删除自行建立的快捷方式和解压目录即可，个人素材记得另存。
+## 许可与致谢
 
-## 许可
-
-本项目原创代码、灯塔示例和 Skill 使用 [MIT](LICENSE)。上游代码与组件保留各自的协议和署名。第三方角色、图片、台词及声音不包含在 MIT 授权范围内。详见[来源及许可](docs/SOURCES.md)。
+非官方同人项目。原创代码和 Skill 使用 [MIT](LICENSE)。三支演示成片及其预览图用于展示效果，角色、画面和声音归相应权利人所有，均不在 MIT 授权范围内。请勿拆分或单独再分发其中的素材。原图、独立音轨、语音库和精细线稿未随包发布。详见[素材来源与授权说明](docs/SOURCES.md)。

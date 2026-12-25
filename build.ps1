@@ -34,13 +34,23 @@ if($LASTEXITCODE){throw 'Launcher compilation failed'}
 if($LASTEXITCODE){throw 'Preview compilation failed'}
 # Fixed allowlist: a build beside a customized checkout may contain personal media.
 $null=New-Item -ItemType Directory -Path "$target\Web"
-foreach($f in 'collection.js','dania.js','demo.js','host.js','index.html','launch.js','pencil.js','presets.json','scene.css','trace.js','Dania-LICENSE.txt','Dania-NOTICE.txt','Iuno-LICENSE.txt'){
+foreach($f in 'collection.js','dania.js','kinetic.js','host.js','index.html','launch.js','presets.json','scene.css','trace.js','Dania-LICENSE.txt','Dania-NOTICE.txt','Iuno-LICENSE.txt'){
     Copy-Item -LiteralPath "Web\$f" -Destination "$target\Web"
 }
-foreach($f in 'Preview.html','LICENSE','README.md','Source\WebView2-LICENSE.txt'){
+$null=New-Item -ItemType Directory -Path "$target\Web\shows","$target\docs"
+foreach($name in 'cal02','cal11','bubble'){
+    Copy-Item -LiteralPath "Web\shows\$name.mp4" -Destination "$target\Web\shows"
+}
+foreach($f in 'Preview.html','Install.ps1','Import-Photo.ps1','AGENTS.md','LICENSE','README.md','Source\WebView2-LICENSE.txt'){
     Copy-Item -LiteralPath $f -Destination $target
 }
-Copy-Item -LiteralPath 'docs','skills' -Destination $target -Recurse
+Copy-Item -LiteralPath 'docs\SOURCES.md','docs\cover.jpg','docs\cal02.webp','docs\cal11.webp','docs\bubble.webp' -Destination "$target\docs"
+$allowed=@('SKILL.md','agents\openai.yaml','references\workflow.md','scripts\import_voices.py')
+foreach($file in $allowed){
+    $rel="skills\codex-wuwa-splash\$file"
+    $null=New-Item -ItemType Directory -Path (Split-Path "$target\$rel" -Parent) -Force
+    Copy-Item -LiteralPath $rel -Destination "$target\$rel"
+}
 if($Test){
     $null=New-Item -ItemType Directory -Path '.cache' -Force
     & $compiler /nologo /codepage:65001 /out:.cache\RotationTest.exe Source\Rotation.cs Source\RotationTest.cs.txt

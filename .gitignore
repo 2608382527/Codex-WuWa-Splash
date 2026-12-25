@@ -16,7 +16,14 @@
 *.webp
 *.png
 *.jpg
-!docs/tidelight.jpg
+!docs/cover.jpg
+!docs/cal02.webp
+!docs/cal11.webp
+!docs/bubble.webp
+!Web/shows/cal02.mp4
+!Web/shows/cal11.mp4
+!Web/shows/bubble.mp4
+/Web/custom/
 *.gif
 *.jpeg
 *.webm

@@ -57,13 +57,14 @@ sealed class Preview: Form {
     string root;
     readonly string[] ids,labels;
 
-    public Preview(string media){
+    public Preview(string media,string onlyId){
         root=media;
         var files=new System.Collections.Generic.List<string>();
         var titles=new System.Collections.Generic.List<string>();
         var keys=new[]{"xinyuehu","intro","stareye"};
         var names=new[]{"心月狐","守岸人 · 扫描","爱弥斯 · 星瞳回眸"};
         for(int i=0;i<keys.Length;i++){
+            if(onlyId!=null&&keys[i]!=onlyId)continue;
             if(!Rotation.Available(media,new[]{1,0,2}[i]))continue;
             string f=Path.Combine(media,keys[i]+".mp4");
             if(!File.Exists(f)||new FileInfo(f).Length==0)continue;
@@ -152,7 +153,9 @@ sealed class Preview: Form {
     [STAThread] public static void Main(string[] args){
         Application.EnableVisualStyles();
         string media=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Media");
-        using(var p=new Preview(media)){
+        int pick=Array.IndexOf(args,"--one");
+        string one=pick>=0&&pick+1<args.Length?args[pick+1]:null;
+        using(var p=new Preview(media,one)){
             bool check=Array.IndexOf(args,"--check-new")>=0;
             bool six=Array.IndexOf(args,"--six")>=0;
             bool festival=Array.IndexOf(args,"--festival")>=0;
@@ -163,14 +166,15 @@ sealed class Preview: Form {
             bool ink=Array.IndexOf(args,"--ink")>=0;
             bool only=demo||ink||six||check||festival||calendar||additions||single>=0||Array.IndexOf(args,"--new")>=0;
             var box=p.Bounds;
-            if(!only&&p.ids.Length!=0){
+            if((!only||one!=null)&&p.ids.Length!=0){
             Application.Run(p);
-            if(p.ended!=p.ids.Length)return;
+            if(p.ended!=p.ids.Length||one!=null)return;
             }
             var queue=six?Rotation.SelectClips(media,new int[]{4,5,6,7,8,10}):Rotation.NewClips(media);
             var extra=new System.Collections.Generic.List<string>(Rotation.Festival(media));
             extra.AddRange(Rotation.Calendar(media));
-            if(single>=0){
+            if(one=="fluff"&&Rotation.Available(media,3))queue=new string[0];
+            else if(single>=0){
                 if(single+1>=args.Length || (!extra.Contains(args[single+1])&&Array.IndexOf(Rotation.NewClips(media),args[single+1])<0))return;
                 queue=new[]{args[single+1]};
             }else if(demo)queue=new[]{"demo"};
@@ -185,7 +189,7 @@ sealed class Preview: Form {
                     Application.Run(view);if(check)Environment.ExitCode=view.result;if(view.result==2||view.result==9)return;
                 }
             }
-            if(!only&&Rotation.Available(media,3)){
+            if((!only||one=="fluff")&&Rotation.Available(media,3)){
                 string dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"FlyingFluff","Application");
                 using(var f=Process.Start(new ProcessStartInfo(Path.Combine(dir,"FlyingFluff.exe"),"--preview"){WorkingDirectory=dir,UseShellExecute=false})){
                     Console.WriteLine("Interactive preview pid="+f.Id);

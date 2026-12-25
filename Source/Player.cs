@@ -77,9 +77,9 @@ sealed class Player: Form {
             ctx=mpv_create();if(ctx==IntPtr.Zero)throw new Exception("mpv_create");
             Option("wid",unchecked((uint)Handle.ToInt64()).ToString());
             Option("config","no");Option("load-scripts","no");Option("ytdl","no");
-            Option("audio","auto");Option("pause","yes");Option("volume",clip.Id=="iuno"?"48":"87");
+            Option("audio","auto");Option("pause","yes");Option("volume",clip.IsRendered?"65":clip.Id=="iuno"?"48":"87");
             if(test)Option("mute","yes");
-            Option("sub-auto","no");Option("audio-file-auto",clip.IsScan?"no":"exact");
+            Option("sub-auto","no");Option("audio-file-auto",clip.IsScan||clip.IsRendered?"no":"exact");
             Option("osc","no");Option("osd-level","0");Option("input-default-bindings","no");
             Option("input-vo-keyboard","no");Option("input-cursor","no");
             Option("vo","gpu");Option("gpu-api","d3d11");
@@ -148,7 +148,7 @@ sealed class Player: Form {
                 if(test) Console.WriteLine("audio-codec="+Read("audio-codec-name")+" active="+Read("current-ao")+" mute="+Read("mute"));
             }
         }
-        if(started)meter.Update(ctx,ms,ClientSize,test);
+        if(started&&!clip.IsRendered)meter.Update(ctx,ms,ClientSize,test);
         if(!test){
             if(!Native.Usable(target)){Finish(0);return;}
             var h=Native.Foreground();

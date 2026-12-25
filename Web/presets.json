@@ -80,7 +80,27 @@
         "file": "日常语音/24 入队·一.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "iris",
+      "drift": "shutter",
+      "label": "相机光圈",
+      "detail": [
+        1410,
+        748
+      ],
+      "center": [
+        1040,
+        569
+      ],
+      "zoom": 3.52,
+      "radius": 124,
+      "colors": [
+        "#f2a6c1",
+        "#68bde8"
+      ],
+      "penEnd": 3.68
+    }
   },
   "map": {
     "title": "嘉年华指南",
@@ -111,7 +131,27 @@
         "file": "战斗语音/62 感知.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "fold",
+      "drift": "tickets",
+      "label": "彩页折叠",
+      "detail": [
+        1261,
+        843
+      ],
+      "center": [
+        945,
+        550
+      ],
+      "zoom": 3.3,
+      "radius": 161,
+      "colors": [
+        "#ffc27c",
+        "#80d5da"
+      ],
+      "penEnd": 3.72
+    }
   },
   "letter": {
     "title": "午后书页",
@@ -143,7 +183,27 @@
         "file": "日常语音/29 突破·四.ogg",
         "volume": 1.06
       }
-    ]
+    ],
+    "motion": {
+      "front": "butterfly",
+      "drift": "butterfly",
+      "label": "蝶翼透光",
+      "detail": [
+        947,
+        730
+      ],
+      "center": [
+        974,
+        569
+      ],
+      "zoom": 3.22,
+      "radius": 133,
+      "colors": [
+        "#c096dd",
+        "#8bc5b0"
+      ],
+      "penEnd": 3.76
+    }
   },
   "cal01": {
     "title": "暖冬，放学后",
@@ -175,7 +235,27 @@
         "file": "日常语音/28 突破·二.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "frost",
+      "drift": "snow",
+      "label": "暖窗冰花",
+      "detail": [
+        939,
+        163
+      ],
+      "center": [
+        1127,
+        524
+      ],
+      "zoom": 3.63,
+      "radius": 98,
+      "colors": [
+        "#fbd29c",
+        "#77b2ec"
+      ],
+      "penEnd": 3.8
+    }
   },
   "cal02": {
     "title": "向春而行的午后",
@@ -207,7 +287,27 @@
         "file": "日常语音/26 入队·三.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "spring",
+      "drift": "petal",
+      "label": "樱色浪花",
+      "detail": [
+        679,
+        230
+      ],
+      "center": [
+        859,
+        524
+      ],
+      "zoom": 4.35,
+      "radius": 75,
+      "colors": [
+        "#ed81a3",
+        "#8ecfba"
+      ],
+      "penEnd": 3.84
+    }
   },
   "cal03": {
     "title": "在同一片星光下",
@@ -239,7 +339,27 @@
         "file": "战斗语音/41 滑翔·二.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "meteor",
+      "drift": "meteor",
+      "label": "流星尾迹",
+      "detail": [
+        1264,
+        154
+      ],
+      "center": [
+        1253,
+        522
+      ],
+      "zoom": 3.25,
+      "radius": 162,
+      "colors": [
+        "#a399fc",
+        "#54c6f2"
+      ],
+      "penEnd": 3.88
+    }
   },
   "cal04": {
     "title": "甜光流转之刻",
@@ -271,7 +391,27 @@
         "file": "日常语音/28 突破·二.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "glass",
+      "drift": "confetti",
+      "label": "琉璃糖纸",
+      "detail": [
+        470,
+        478
+      ],
+      "center": [
+        1104,
+        560
+      ],
+      "zoom": 3.47,
+      "radius": 111,
+      "colors": [
+        "#ff9b68",
+        "#f8d75b"
+      ],
+      "penEnd": 3.68
+    }
   },
   "cal05": {
     "title": "穿过紫藤的初夏",
@@ -303,7 +443,27 @@
         "file": "日常语音/25 入队·一.ogg",
         "volume": 0.92
       }
-    ]
+    ],
+    "motion": {
+      "front": "wisteria",
+      "drift": "wisteria",
+      "label": "紫藤垂瀑",
+      "detail": [
+        856,
+        896
+      ],
+      "center": [
+        792,
+        602
+      ],
+      "zoom": 3.26,
+      "radius": 114,
+      "colors": [
+        "#c6aaff",
+        "#9e92df"
+      ],
+      "penEnd": 3.72
+    }
   },
   "cal06": {
     "title": "未醒的夏日梦",
@@ -335,7 +495,27 @@
         "file": "战斗语音/14 空中攻击·三.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "canopy",
+      "drift": "pollen",
+      "label": "叶隙流光",
+      "detail": [
+        795,
+        227
+      ],
+      "center": [
+        858,
+        522
+      ],
+      "zoom": 3.53,
+      "radius": 151,
+      "colors": [
+        "#f4d482",
+        "#81be85"
+      ],
+      "penEnd": 3.76
+    }
   },
   "cal07": {
     "title": "关于未来的晴日",
@@ -367,7 +547,27 @@
         "file": "日常语音/10 抱负和理想.ogg",
         "volume": 1.12
       }
-    ]
+    ],
+    "motion": {
+      "front": "slats",
+      "drift": "page",
+      "label": "窗棂斜光",
+      "detail": [
+        988,
+        388
+      ],
+      "center": [
+        1155,
+        522
+      ],
+      "zoom": 3.55,
+      "radius": 128,
+      "colors": [
+        "#a0dbbe",
+        "#72b6c2"
+      ],
+      "penEnd": 3.8
+    }
   },
   "cal08": {
     "title": "暮色慢沉，集市归晚",
@@ -399,7 +599,27 @@
         "file": "战斗语音/41 滑翔.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "lantern",
+      "drift": "lantern",
+      "label": "灯火升空",
+      "detail": [
+        1020,
+        698
+      ],
+      "center": [
+        1070,
+        552
+      ],
+      "zoom": 3.56,
+      "radius": 100,
+      "colors": [
+        "#ff925e",
+        "#ffca6d"
+      ],
+      "penEnd": 3.84
+    }
   },
   "cal09": {
     "title": "雪落满庭时",
@@ -431,7 +651,27 @@
         "file": "日常语音/26 入队·一.ogg",
         "volume": 1.04
       }
-    ]
+    ],
+    "motion": {
+      "front": "crystal",
+      "drift": "snow",
+      "label": "雪晶绽放",
+      "detail": [
+        321,
+        263
+      ],
+      "center": [
+        1096,
+        545
+      ],
+      "zoom": 3.31,
+      "radius": 92,
+      "colors": [
+        "#78cee0",
+        "#849cde"
+      ],
+      "penEnd": 3.88
+    }
   },
   "cal10": {
     "title": "露台话佳夜",
@@ -463,7 +703,27 @@
         "file": "战斗语音/37 感知.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "moon",
+      "drift": "maple",
+      "label": "月晕与红枫",
+      "detail": [
+        1018,
+        130
+      ],
+      "center": [
+        1082,
+        496
+      ],
+      "zoom": 3.95,
+      "radius": 87,
+      "colors": [
+        "#ef8470",
+        "#f4bd75"
+      ],
+      "penEnd": 3.68
+    }
   },
   "cal11": {
     "title": "共伞听秋雨",
@@ -495,7 +755,27 @@
         "file": "战斗语音/35 进战提醒.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "rain",
+      "drift": "rain",
+      "label": "雨水飞溅",
+      "detail": [
+        1146,
+        36
+      ],
+      "center": [
+        1134,
+        530
+      ],
+      "zoom": 2.62,
+      "radius": 228,
+      "colors": [
+        "#dd774b",
+        "#6b9cbc"
+      ],
+      "penEnd": 3.89
+    }
   },
   "cal12": {
     "title": "下一站，新的旅途",
@@ -527,7 +807,27 @@
         "file": "战斗语音/15 共鸣解放·二.ogg",
         "volume": 0.67
       }
-    ]
+    ],
+    "motion": {
+      "front": "window",
+      "drift": "train",
+      "label": "车窗映光",
+      "detail": [
+        1076,
+        471
+      ],
+      "center": [
+        1063,
+        475
+      ],
+      "zoom": 3.81,
+      "radius": 106,
+      "colors": [
+        "#ffc276",
+        "#e5a0bb"
+      ],
+      "penEnd": 3.76
+    }
   },
   "bubble": {
     "title": "泡影的梦",
@@ -559,7 +859,27 @@
         "file": "战斗语音/53 滑翔·二.ogg",
         "volume": 0.89
       }
-    ]
+    ],
+    "motion": {
+      "front": "tide",
+      "drift": "bubble",
+      "label": "泡影潮汐",
+      "detail": [
+        857,
+        340
+      ],
+      "center": [
+        878,
+        532
+      ],
+      "zoom": 2.3,
+      "radius": 210,
+      "colors": [
+        "#ef9ecb",
+        "#80cfec"
+      ],
+      "penEnd": 3.81
+    }
   },
   "dawn": {
     "title": "晨曦的泡",
@@ -591,7 +911,27 @@
         "file": "战斗语音/59 获得补给·三.ogg",
         "volume": 0.84
       }
-    ]
+    ],
+    "motion": {
+      "front": "prism",
+      "drift": "prism",
+      "label": "宝石折射",
+      "detail": [
+        606,
+        332
+      ],
+      "center": [
+        839,
+        491
+      ],
+      "zoom": 3.64,
+      "radius": 97,
+      "colors": [
+        "#ef96b2",
+        "#74caea"
+      ],
+      "penEnd": 3.84
+    }
   },
   "summer": {
     "title": "仲夏午后",
@@ -623,7 +963,27 @@
         "file": "日常语音/24 入队·一.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "breeze",
+      "drift": "leaves",
+      "label": "草叶风痕",
+      "detail": [
+        292,
+        584
+      ],
+      "center": [
+        790,
+        513
+      ],
+      "zoom": 3.75,
+      "radius": 118,
+      "colors": [
+        "#ffd395",
+        "#9bb661"
+      ],
+      "penEnd": 3.88
+    }
   },
   "twins": {
     "title": "光影双生",
@@ -655,7 +1015,27 @@
         "file": "战斗语音/09 重击·二.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "twilight",
+      "drift": "binary",
+      "label": "双星交汇",
+      "detail": [
+        1060,
+        306
+      ],
+      "center": [
+        1065,
+        511
+      ],
+      "zoom": 3.06,
+      "radius": 152,
+      "colors": [
+        "#fe83b8",
+        "#7a8eff"
+      ],
+      "penEnd": 3.68
+    }
   },
   "fantasy": {
     "title": "绮丽幻梦",
@@ -687,6 +1067,26 @@
         "file": "战斗语音/62 获得补给·六.ogg",
         "volume": 1
       }
-    ]
+    ],
+    "motion": {
+      "front": "nebula",
+      "drift": "stars",
+      "label": "星云旋臂",
+      "detail": [
+        1133,
+        327
+      ],
+      "center": [
+        1038,
+        563
+      ],
+      "zoom": 3.97,
+      "radius": 118,
+      "colors": [
+        "#c687ee",
+        "#717fdb"
+      ],
+      "penEnd": 3.72
+    }
   }
 }

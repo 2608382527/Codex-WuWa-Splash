@@ -1,25 +1,3 @@
-let recipe,special,calendar,photoPath;
-function accentRGB(hex){return [1,3,5].map(k=>parseInt(hex.substring(k,k+2),16)/255)}
-// Fine details in the negative space. The dates and lettering are always static.
-function atmosphere(scene,kind){
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const layer=document.createElement('div');layer.className='weather '+kind;
- const seed=id.split('').reduce((a,c)=>(a*37+c.charCodeAt(0))%65536,7);
- let v=seed;const rand=()=>((v=(v*1664525+1013904223)>>>0)/4294967296);
- const count={rain:44,snow:26,leaf:6,petal:10,meteor:4,glint:8,flash:1,wisteria:10}[kind]||14;
- for(let k=0;k<count;k++){
-  const s=document.createElement('i');
-  let x=rand()*100,y=rand()*85;
-  if(kind==='meteor'){x=24+rand()*48;y=rand()*34}
-  if(kind==='flash'){x=73.5;y=69.4}
-  if(kind==='snow'&&id==='cal01'){x=rand()*38;y=rand()*35}
-  if(kind==='petal'||kind==='wisteria'){x=k%2?rand()*32:64+rand()*35;y=rand()*57}
-  if(kind==='glint'&&calendar){x=27+rand()*65;y=48+rand()*32}
-  s.style.cssText='left:'+x+'%;top:'+y+'%;--speed:'+(2.5+rand()*3.4)+'s;--lag:'+(-rand()*4)+'s;--size:'+(.14+rand()*.25)+'cqw;--n:'+k;
-  layer.append(s);
- }
- scene.querySelector('.shade').before(layer);
-}
 function gauge(parent,side,color,read,showAt){
  const bar=document.createElement('div');
  bar.className='codex-meter '+side;
