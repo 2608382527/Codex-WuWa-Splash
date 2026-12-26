@@ -75,7 +75,9 @@ function showPin(){
  const point=marks[mode],rect=scene.rect;
  const pin=$('pin');pin.dataset.mode=mode;
  pin.style.left=(rect[0]+rect[2]*point[0])*100+'%';pin.style.top=(rect[1]+rect[3]*point[1])*100+'%';
- pin.style.setProperty('--extent',(+src.radius||115)/9.6+'%');
+ drop.dataset.aim=mode;
+ drop.style.setProperty('--aim-x',pin.style.left);drop.style.setProperty('--aim-y',pin.style.top);
+ drop.style.setProperty('--extent',(+src.radius||115)/9.6+'%');
  pin.hidden=false;
  for(const id of ['ink','subject'])$(id).setAttribute('aria-pressed',String(id===mode));
 }
@@ -148,7 +150,7 @@ function showQueue(){
  if(src.pages>1)for(let i=1;i<=src.pages;i++)selectBox.add(new Option('第 '+i+' / '+src.pages+' 页',i,false,i===src.page));
 }
 async function select(i,items=queue,n=items[i].page,quiet=false){
- if(!quiet){stop();clearTimeout(refresh);refresh=null;toggleBusy(true);say('正在读取画面…')}
+ if(!quiet){if(refresh)rebuild();stop();toggleBusy(true);say('正在读取画面…')}
  let fileSource;
  const candidate=items[i];
  try{
@@ -291,7 +293,7 @@ function wire(){
  $('radius').oninput=()=>{src.radius=+$('radius').value;mode='ink';original();defer()};
  $('radius').onchange=guard(()=>{rebuild();draw(1.46)});
  $('original').onclick=original;$('play').onclick=guard(()=>play());$('reset').onclick=guard(()=>{stop();draw(0)});
- $('seek').oninput=guard(()=>{stop();if(refresh)rebuild();draw(+$('seek').value)});
+ $('seek').oninput=guard(()=>{const time=+$('seek').value;stop();if(refresh)rebuild();draw(time)});
  for(const b of $('styles').querySelectorAll('[data-style]'))b.onclick=guard(()=>{setStyle(b.dataset.style);rebuild();draw(2.35)});
  $('size').onchange=guard(()=>rebuild(true));
  for(const id of ['fps','format'])$(id).onchange=clearProduct;
@@ -299,7 +301,7 @@ function wire(){
  for(let i=0;i<2;i++){
   $('voice'+i).onchange=guard(async e=>{
    const file=e.target.files[0];e.target.value='';if(!file)return;
-   toggleBusy(true);stop();try{
+   if(refresh)rebuild();toggleBusy(true);stop();try{
     const next=await decode(file);
     if(next.buffer.duration+(takes[1-i]?.buffer.duration||0)>16)throw Error('两段声音合计请控制在 16 秒以内。');
     takes[i]=next;updateTakes();$('audio').checked=true;rebuild();

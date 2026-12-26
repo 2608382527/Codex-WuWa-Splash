@@ -264,7 +264,8 @@ body:has(#manual[open]){overflow:hidden}
   .wrap{width:min(94%,780px)}
   .top-inner{min-height:62px}.brand img{width:37px;height:37px}
   .brand strong{font-size:24px}.brand span{font-size:14px}
-  .privacy{display:none}.formats{display:inline}
+  nav .privacy{display:none}.formats{display:inline}
+  html{scroll-padding-bottom:100px}
   .desk{display:block;padding:22px 0 0}
   .headline{margin-bottom:12px}
   aside{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -324,3 +325,14 @@ body:has(#manual[open]){overflow:hidden}
   #screen{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Preview the actual footprint while aiming, without obscuring playback. */
+#drop::before{
+  content:"";position:absolute;pointer-events:none;opacity:0;
+  left:var(--aim-x,50%);top:var(--aim-y,50%);transform:translate(-50%,-50%);
+  width:var(--extent,12%);aspect-ratio:1.25;border-radius:50%;
+  border:1px dashed #fffffff2;box-shadow:0 0 0 1px #16404366,0 0 0 140vmax #102c3526;
+  transition:opacity .16s
+}
+#drop[data-aim="ink"]:has(#pin:not([hidden])):is(:active,:focus-visible)::before,
+.desk:has(#radius:active) #drop:has(#pin:not([hidden]))::before{opacity:1}
