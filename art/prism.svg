@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 308 202">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0%" stop-color="#241f58"/><stop offset="50%" stop-color="#4d468c"/><stop offset="100%" stop-color="#171b4c"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop offset="0%" stop-color="#b1dfff"/><stop offset="33%" stop-color="#a6aefa" stop-opacity=".59"/><stop offset="67%" stop-color="#6b6ac7" stop-opacity=".3"/><stop offset="100%" stop-color="#ffc6ee"/></linearGradient><linearGradient id="white"><stop offset="0%" stop-color="#dbffff" stop-opacity="0"/><stop offset="50%" stop-color="#fff1f6"/><stop offset="100%" stop-color="#ffffff"/></linearGradient><radialGradient id="halo"><stop offset="0%" stop-color="#fbe5ff"/><stop offset="50%" stop-color="#cda5fa" stop-opacity=".47"/><stop offset="100%" stop-color="#f5aaff" stop-opacity="0"/></radialGradient><path fill="#fff" d="M0-15 Q1-2 10 0 Q1 2 0 15 Q-1 2-10 0 Q-1-2 0-15" id="star"/></defs>
+<path fill="url(#sky)" d="M0 0H308V202H0z"/>
+<path id="skyDots" fill="#fff" opacity=".8" d="M27 46h2v2h-2z M73 28h3v3h-3z M63 108h2v2h-2z M117 76h2v2h-2z M159 22h3v3h-3z M204 42h2v2h-2z M234 13h2v2h-2z M269 88h3v3h-3z M285 28h2v2h-2z M79 81h2v2h-2z M147 138h2v2h-2z M11 123h2v2h-2z M15 26h2v2h-2z M254 47h3v3h-3z M185 131h3v3h-3z M238 120h2v2h-2z M135 53h2v2h-2z M60 56h2v2h-2z"/>
+<circle cx="181" cy="104" r="107" fill="url(#halo)" />
+<path fill="url(#white)" d="M0 125L113 80 113 94 0 151Z" />
+<path fill="#ff6379" d="M177 82L308 15V37L180 94Z" /><path fill="#ffa666" d="M177 82L308 36V58L180 94Z" /><path fill="#ffed7a" d="M177 82L308 57V79L180 94Z" /><path fill="#86ffcb" d="M177 82L308 78V100L180 94Z" /><path fill="#5de9ff" d="M177 82L308 99V121L180 94Z" /><path fill="#858aff" d="M177 82L308 120V142L180 94Z" /><path fill="#da89ff" d="M177 82L308 141V163L180 94Z" />
+<path fill="url(#glass)" d="M53 152L151 19 240 148 160 179Z" stroke="#eefaff" stroke-width="3" stroke-linejoin="round"/>
+<path fill="#e7ecff" d="M153 20L160 179 240 148Z" opacity="0.34"/>
+<path fill="none" d="M53 152L176 133 240 148M151 19L160 179" stroke="#fcf5ff" stroke-width="2" />
+<path fill="#fff" d="M106 88L193 79 202 95 104 100Z" opacity="0.5"/>
+<use xlink:href="#star" transform="translate(108 96) rotate(0) scale(1.7)" /><use xlink:href="#star" transform="translate(192 82) rotate(0) scale(1.15)" /><use xlink:href="#star" transform="translate(154 24) rotate(0) scale(0.56)" /><use xlink:href="#star" transform="translate(82 58) rotate(0) scale(0.54)" /><use xlink:href="#star" transform="translate(242 161) rotate(0) scale(0.7)" /><use xlink:href="#star" transform="translate(53 151) rotate(0) scale(0.82)" />
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 308 202">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0%" stop-color="#6277bb"/><stop offset="50%" stop-color="#adb4e6"/><stop offset="100%" stop-color="#ffd4bf"/></linearGradient><linearGradient id="wing" x2="1" y2="1"><stop offset="0%" stop-color="#fffbdd"/><stop offset="50%" stop-color="#fff7ee"/><stop offset="100%" stop-color="#c1cff7"/></linearGradient><linearGradient id="cloudPaint" x2="0" y2="1"><stop offset="0%" stop-color="#ffe5d8"/><stop offset="50%" stop-color="#fff2ef" stop-opacity=".34"/><stop offset="100%" stop-color="#faf7ff" stop-opacity="0"/></linearGradient><g id="cloud"><path fill="url(#cloudPaint)" d="M-123 37Q-121 1-85 6Q-72-17-46-14Q-23-61 11-43Q31-35 41-7Q63-29 96 1Q116 1 123 37Z" /></g><g id="quill"><path fill="url(#wing)" d="M0 0Q-15-63 42-93L37-73 49-96Q77-113 129-119Q110-92 109-62L89-48 105-50Q99-27 77-22L47-16 66-12Q43 2 7 2Z" /><path fill="none" d="M-29 27Q17-29 68-63T127-117" stroke="#fff" stroke-width="4" /><path fill="none" d="M5-10Q40-12 61-31 M14-21Q56-22 76-42 M27-33Q62-34 89-56 M40-46Q70-46 96-67 M15-19Q17-41 28-65 M29-34Q32-55 37-66" stroke="#bdbfe1" stroke-width="1.4" /></g><path fill="#fff" d="M0-15 Q1-2 10 0 Q1 2 0 15 Q-1 2-10 0 Q-1-2 0-15" id="star"/></defs>
+<path fill="url(#sky)" d="M0 0H308V202H0z"/>
+<use xlink:href="#cloud" transform="translate(277 61) rotate(0) scale(0.65)" />
+<use xlink:href="#cloud" transform="translate(29 98) rotate(0) scale(0.95)" />
+<use xlink:href="#cloud" transform="translate(240 181) rotate(0) scale(1.42)" />
+<use xlink:href="#cloud" transform="translate(40 199) rotate(0) scale(0.84)" />
+<path fill="none" d="M-10 147Q101 206 211 133T318 101 M-6 130Q50 170 87 158" stroke="#fff1e6" stroke-width="2" opacity="0.8"/>
+<use xlink:href="#quill" transform="translate(94 140) rotate(6) scale(1.09)" />
+<use xlink:href="#quill" transform="translate(252 121) rotate(-26) scale(0.26)" />
+<use xlink:href="#quill" transform="translate(66 37) rotate(-73) scale(0.19)" />
+<use xlink:href="#star" transform="translate(84 91) rotate(0) scale(0.63)" /><use xlink:href="#star" transform="translate(236 83) rotate(0) scale(0.51)" /><use xlink:href="#star" transform="translate(163 25) rotate(0) scale(0.51)" /><use xlink:href="#star" transform="translate(117 146) rotate(0) scale(0.6)" /><use xlink:href="#star" transform="translate(215 150) rotate(0) scale(0.76)" />
+</svg>

@@ -2,14 +2,16 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://act-api-takumi-static.mihoyo.com; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data: https://raw.githubusercontent.com https://api.github.com https://act-upload.mihoyo.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f5">
   <meta name="description" content="将图片或 PDF 变成 Codex 启动动画。选择笔触、镜头和声音，在自己的浏览器里预览并导出视频。">
   <title>潮绘 · Codex 启动动画工坊</title>
   <link rel="icon" type="image/svg+xml" href="./art/mark.svg">
-  <link rel="stylesheet" href="./studio.css?gallery=3">
+  <link rel="stylesheet" href="./studio.css?v=studio4">
+  <link rel="stylesheet" href="./voices/voices.css?v=studio4">
+  <link rel="stylesheet" href="./workbench.css?v=studio4">
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -41,6 +43,7 @@
       </div>
       <nav aria-label="帮助与项目">
         <span class="privacy"><svg class="icon " aria-hidden="true"><use href="#i-lock"/></svg>素材仅在本机处理</span>
+        <button id="howInstall">接入 Codex</button>
         <button id="guide" aria-haspopup="dialog"><svg class="icon " aria-hidden="true"><use href="#i-help"/></svg>使用指南</button>
         <a href="https://github.com/2608382527/Codex-WuWa-Splash" target="_blank" rel="noopener noreferrer" title="打开 GitHub 项目" aria-label="打开 GitHub 项目">
           <svg viewBox="0 0 24 24" class="github" aria-hidden="true"><path fill="currentColor" d="M12 .7A11.5 11.5 0 0 0 8.4 23c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1 1.9 2.7 1.4 3.4 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2 1.9-.5 3.8-.5 5.7 0 2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .7Z"/></svg>
@@ -76,6 +79,10 @@
               <button id="backEdit" hidden>返回我的作品</button>
             </div>
           </div>
+          <div class="line shelf-head">
+            <h2>作品展映</h2>
+            <button id="moreFilms" aria-haspopup="dialog">本地片库与更多作品 <span aria-hidden="true">↗</span></button>
+          </div>
           <div id="shelf" role="group" aria-label="选择一支开场">
             <button data-reel="cal02" data-voice="爱弥斯" data-time="10.15" aria-pressed="true" aria-label="二月 · 向春而行的午后">
               <img src="./reels/cal02-thumb.jpg" alt="" width="320" height="180">
@@ -90,6 +97,7 @@
               <span><small>达妮娅</small><strong>泡影的梦</strong></span>
             </button>
           </div>
+          <div class="story"><span id="filmIdea"></span><button id="sameStyle">用同款模板</button></div>
           <p id="filmNotice" hidden role="status"></p>
         </section>
         <div id="player" hidden>
@@ -107,6 +115,12 @@
             <button id="original" title="回到原画选择位置">看原画</button>
             <button id="screen" title="全屏预览" aria-label="全屏预览"><svg class="icon " aria-hidden="true"><use href="#i-expand"/></svg></button>
           </div>
+        </div>
+        <div id="timeline" hidden>
+          <div class="line"><div id="cuts" aria-label="跳转到画面阶段"></div>
+            <div class="tools"><button id="undo" title="撤销镜头或模板 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="loop" aria-pressed="false" title="循环播放">循环</button></div>
+          </div>
+          <div id="analysis"><span id="tone"></span><button id="useTip"></button><button id="altShot">换个落笔点</button></div>
         </div>
         <section class="tray" hidden aria-label="切换原画">
           <div class="line tray-top">
@@ -131,15 +145,12 @@
       </section>
       <aside aria-label="创作设置">
         <section class="panel templates">
-          <h2>动画模板</h2>
+          <div class="line"><h2>动画模板 <small id="styleCount"></small></h2><button id="favorite" aria-pressed="false">☆ 收藏当前</button></div>
+          <div id="categories" role="group" aria-label="模板分类"></div>
           <div id="styles" role="group" aria-label="动画模板">
-            <button data-style="spring" aria-pressed="true"><img src="./art/spring.svg" alt=""><span>樱花电影</span><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></button>
-            <button data-style="wisteria" aria-pressed="false"><img src="./art/wisteria.svg" alt=""><span>紫藤手绘</span><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></button>
-            <button data-style="meteor" aria-pressed="false"><img src="./art/meteor.svg" alt=""><span>流星星轨</span><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></button>
-            <button data-style="ripple" aria-pressed="false"><img src="./art/ripple.svg" alt=""><span>水面涟漪</span><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></button>
-            <button data-style="lantern" aria-pressed="false"><img src="./art/lantern.svg" alt=""><span>琥珀灯火</span><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></button>
-            <button data-style="snow" aria-pressed="false"><img src="./art/snow.svg" alt=""><span>冬日飘雪</span><svg class="icon " aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button data-style="spring" aria-pressed="true"><img src="./art/spring.svg" alt=""><span>樱花电影</span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
+          <p class="hint" id="styleNote"></p>
         </section>
         <section class="panel focus">
           <div class="line">
@@ -151,14 +162,19 @@
           </div>
           <p class="hint" id="locationHint">在原画上点选想先画出的细节。</p>
           <div class="radius"><label for="radius">局部范围</label><input type="range" id="radius" min="50" max="200" step="5" value="115"><output for="radius" id="radiusValue">115</output></div>
+          <div class="aiRow"><button id="segment"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>AI 分离主体</button><button id="autoPoint">智能取景</button></div>
+          <p id="aiStatus" class="hint" role="status">按需加载模型，在本机运行。优先使用显卡。</p>
+          <div id="maskActions" hidden><button id="maskView" aria-pressed="false">查看蒙版</button><button id="maskSwitch" aria-pressed="true">关闭分层</button><button id="retouchOpen">修边</button><button id="maskSave">透明 PNG ↓</button></div>
         </section>
         <section class="panel sound">
           <div class="line">
             <h2>声音与字幕</h2>
-            <span class="optional">可选</span>
+            <button id="voiceHelp" aria-haspopup="dialog">语音包指南</button>
             <label class="switch"><input id="audio" type="checkbox" role="switch" aria-label="开启声音与字幕"><span></span></label>
           </div>
+          <p id="voiceIntro" class="hint">选游戏和角色，随画面风格推荐两句中文对白。</p>
           <div class="voices">
+            <div id="voicePicker"></div>
             <div class="form-row">
               <input id="speaker" type="text" aria-label="说话人" placeholder="说话人（选填）" maxlength="12">
               <select id="side" aria-label="字幕位置"><option value="left">字幕居左</option><option value="right">字幕居右</option></select>
@@ -194,7 +210,9 @@
           <select id="format" aria-label="导出格式">
             <option value="mp4">MP4 视频</option>
             <option value="zip">Codex 启动包 · ZIP</option>
+            <option value="local" id="localOption" hidden>生成并加入本机潮绘</option>
           </select>
+          <p class="hint" id="formatNote">导出 H.264 视频，配音会合成到成片里。</p>
         </section>
       </aside>
     </main>
@@ -212,23 +230,65 @@
   <dialog id="manual" aria-labelledby="manualTitle">
     <div class="line"><h2 id="manualTitle">使用指南</h2><button id="closeGuide" autofocus title="关闭" aria-label="关闭使用指南"><svg class="icon " aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="manual-body">
+      <h3>本机制作</h3>
+      <p>可以粘贴图片。画面阶段按钮能跳到落笔、显色、转景和片尾，空格键控制播放。用 Ctrl+Z 撤销模板、范围或镜头变更，Ctrl+Shift+Z 重做。在画布上用方向键微调，按住 Shift 加快。</p>
+      <p>智能取景分析轮廓、颜色和视觉重心。可换一个落笔点，或手动点画面微调。点击 AI 分离主体会按需下载模型并在浏览器里运行。查看蒙版检查发丝和道具。点「修边」补回主体或擦除背景。结果不理想可关闭分层，随时恢复原来的效果。</p>
       <h3>鸣潮原声开场</h3>
       <p>选中二月、十一月或《泡影的梦》，再点封面播放有声成片。动画模板用于你导入的图片。制作中可以点「欣赏鸣潮成片」，通过「返回我的作品」继续编辑。</p>
       <h3>从原画到开场</h3>
       <ol>
         <li>导入一张或多张图片，也可以直接拖到画布。PDF 可选择页码。选择素材后，点击模板试不同风格。</li>
         <li>点击「落笔点」，在画面上选一处细节，例如手中的纸鹤。切到「主体」，再点镜头要带到的人物。可拖动标记调整位置。</li>
-        <li>需要声音时，开启「声音与字幕」，选一到两段录音。收笔后依次播放。请使用你有权使用的素材。</li>
+        <li>需要声音时，开启「声音与字幕」，选择游戏和角色，再选台词。在线声音用于试听。导入配对的本地文件可合成原声，单填文字会生成无声字幕。两句依次在收笔后显示。请使用你有权使用的素材。</li>
         <li>多图可分别设置镜头，批量生成会将每张选定页面的独立 MP4 打包，录音和字幕共用。点击播放检查画面。选择画幅和帧率，点击生成，再下载 MP4 或 Codex 启动包。若设备编码失败，请尝试新版桌面 Chrome 或 Edge，选择 720p 和 30 帧。</li>
       </ol>
       <h3>在 Windows 上使用</h3>
       <p>下载并完整解压<a href="https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">潮绘 Windows x64 便携版</a>。生成后，如果出现「加入本机潮绘」，请选中含 <code>CodexSplash.exe</code> 和 <code>Web</code> 的目录。也可以下载启动包，按包内说明导入，保留已有作品。</p>
       <p>运行 <code>PlayAll.exe</code> 预览，双击 <code>CodexSplash.exe</code> 通过潮绘启动 Codex。原来的直达入口仍可使用。</p>
       <h3>素材和隐私</h3>
-      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存一份不超过 50 MB 的草稿，有效期 24 小时。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
+      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。选择在线角色时，浏览器会请求对应游戏的公开台词目录。试听时会访问对应音频站点。收藏仅保存模板名称，首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存一份不超过 50 MB 的草稿，有效期 24 小时。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
+    </div>
+  </dialog>
+  <dialog id="voicesGuide" aria-labelledby="voiceTitle">
+    <div class="line"><h2 id="voiceTitle">两句中文原声</h2><button data-close aria-label="关闭">✕</button></div>
+    <div class="manual-body"><h3>鸣潮</h3><p>从<a href="https://github.com/xiyunyun/wuwa_full_character_voice_share/releases/tag/0.1" target="_blank" rel="noopener">源项目下载 voices.zip</a>，约 135 MiB。开启声音后选「鸣潮」，直接导入原 ZIP。只读取选中的对白。请遵守源站的个人使用和分发要求。</p>
+    <h3>崩坏：星穹铁道</h3><p>从<a href="https://www.miyoushe.com/sr/wiki/content/2674/detail" target="_blank" rel="noopener">开拓者笔记</a>按角色读取中文语音目录。选角色后点击两句各自的原声链接，将有权使用的录音保存到本机，保持原文件名，一起拖入匹配区。多于两段时可在选好角色后用「导入语音包」一次选择多段原文件，按文件名匹配台词。</p>
+    <h3>试听与合成</h3><p>在线试听只播放来源站点的声音。要导出有声视频，请先导入你有权使用的音频。没有音频的句子只显示字幕。自选 MP3、WAV、OGG 也可以。两个游戏的音频和台词归各自权利方。</p>
+    <button id="startVoices" class="primary">打开声音与字幕</button></div>
+  </dialog>
+  <dialog id="installation" aria-labelledby="installTitle">
+    <div class="line"><h2 id="installTitle">把开场加入 Codex</h2><button data-close aria-label="关闭">✕</button></div>
+    <div class="manual-body"><h3>初次使用</h3>
+    <p><a href="https://github.com/2608382527/Codex-WuWa-Splash/releases/download/v1.2.0/Codex-WuWa-Splash-v1.2.0-win-x64.zip" rel="noopener">下载 Windows x64 便携版 ↓</a>，解压到长期保留的文件夹。用 PlayAll.exe 预览，用 CodexSplash.exe 带动画启动。原来的直达入口仍然可用。</p>
+    <h3>安装自己的作品</h3><p>在支持目录访问的浏览器里选「生成并加入本机潮绘」，选择含 CodexSplash.exe 的文件夹。只写入空位。也可以导出 ZIP，将启动包和便携版所在目录一起交给 Codex。</p>
+    <textarea id="installText" readonly aria-label="给 Codex 的安装说明" rows="5">请将我提供的潮绘开场 MP4 或启动包 ZIP 加入这份 Windows 潮绘便携版。先核对目录和可用的日常槽位，保留已有作品、月历和 Codex 直达入口，绝不覆盖或修改 Codex 客户端。用 PlayAll.exe 预览新增作品。</textarea>
+    <button id="copySetup" class="primary">复制给 Codex</button></div>
+  </dialog>
+  <dialog id="retouch" aria-labelledby="retouchTitle">
+    <div class="line"><h2 id="retouchTitle">修整主体边缘</h2><button id="paintCancel">取消</button></div>
+    <div class="paintTools"><button id="paintAdd" aria-pressed="true">补回主体</button><button id="paintRemove" aria-pressed="false">擦除背景</button>
+      <label>笔刷<input type="range" id="brush" value="30" min="3" max="100"></label>
+      <button id="paintUndo">撤销</button><button class="primary" id="paintApply">应用</button></div>
+    <canvas id="paint" aria-label="在图上涂抹，明亮区域是要保留的主体"></canvas>
+    <p class="hint">在画面上涂抹。保留亮处的主体，暗处作为背景。可撤销最近 8 笔。</p>
+  </dialog>
+  <dialog id="library" aria-labelledby="libTitle">
+    <div class="line"><h2 id="libTitle">作品片库</h2><button data-close aria-label="关闭">✕</button></div>
+    <div class="manual-body"><div id="reelList"></div>
+      <h3>崩坏：星穹铁道 · 搭配灵感</h3>
+      <p>点击下方组合载入模板和角色台词，再导入你自己的画面和录音。</p>
+      <div id="railIdeas">
+        <button data-speaker="流萤" data-key="fireflies"><img width="154" height="101" alt="" src="./art/fireflies.svg">流萤<small>夏夜流萤</small></button>
+        <button data-speaker="三月七" data-key="shutter"><img width="154" height="101" alt="" src="./art/shutter.svg">三月七<small>快门光圈</small></button>
+        <button data-speaker="黄泉" data-key="rain"><img width="154" height="101" alt="" src="./art/rain.svg">黄泉<small>雨幕微光</small></button>
+      </div>
+      <p><a href="https://github.com/xtdf0224-boop/firefly-harness/tree/main/public/boot" target="_blank" rel="noopener">流萤 · 回眸 ↗</a>　前往原作者的项目查看短片。已有自己的成片也可以直接在这里播放。</p>
+      <h3>本地放映</h3><p>选取多支视频后可连续播放。只在当前页面保留，关闭片库即释放。</p>
+      <label class="import movieFile">选择本地视频<input id="myFilms" type="file" multiple accept="video/mp4,video/webm,video/quicktime" aria-label="导入本地视频"></label>
+      <video id="localFilm" controls playsinline hidden></video><div id="localList"></div>
     </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用动画工坊。</noscript>
-  <script type="module" src="./app.mjs?gallery=3"></script>
+  <script type="module" src="./app.mjs?v=studio4"></script>
 </body>
 </html>

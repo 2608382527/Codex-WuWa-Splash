@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 308 202">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0%" stop-color="#132330"/><stop offset="50%" stop-color="#2c5a71"/><stop offset="100%" stop-color="#272744"/></linearGradient><linearGradient id="ring" x2="1" y2="1"><stop offset="0%" stop-color="#fff0ae"/><stop offset="50%" stop-color="#c7eef8"/><stop offset="100%" stop-color="#726876"/></linearGradient><linearGradient id="blade" x2="1" y2="1"><stop offset="0%" stop-color="#1e3349"/><stop offset="50%" stop-color="#476983"/><stop offset="100%" stop-color="#8ab4bf"/></linearGradient><linearGradient id="lens" x2="1" y2="1"><stop offset="0%" stop-color="#ffdec5"/><stop offset="33%" stop-color="#f97949"/><stop offset="67%" stop-color="#a84769"/><stop offset="100%" stop-color="#252252"/></linearGradient><path fill="#fff" d="M0-15 Q1-2 10 0 Q1 2 0 15 Q-1 2-10 0 Q-1-2 0-15" id="star"/></defs>
+<path fill="url(#sky)" d="M0 0H308V202H0z"/>
+<circle cx="154" cy="101" r="123" fill="#0b1b28" />
+<circle cx="154" cy="101" r="111" fill="url(#ring)" />
+<circle cx="154" cy="101" r="108" fill="#162935" />
+<circle cx="154" cy="101" r="93" fill="url(#lens)" />
+<path fill="#29253f" d="M96 115L122 91 156 109 179 81 201 97 211 136 129 144Z" />
+<circle cx="150" cy="89" r="13" fill="#fff2ac" />
+<g transform="translate(154 101)"><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(0)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(45)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(90)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(135)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(180)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(225)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(270)" stroke="#112335" stroke-width="2"/><path fill="url(#blade)" d="M-67-67Q-42-96 0-94L50-9 22-37H-38Z" transform="rotate(315)" stroke="#112335" stroke-width="2"/></g>
+<circle cx="154" cy="101" r="98" fill="none" stroke="#f5ddb3" stroke-width="2" stroke-dasharray="2 8"/>
+<circle cx="154" cy="101" r="41" fill="none" stroke="#ffdcb6" stroke-width="2"/>
+<path fill="none" d="M17 57V21H51 M257 21H291V57 M291 145V181H257 M51 181H17V145" stroke="#fff3d4" stroke-width="3" />
+<use xlink:href="#star" transform="translate(211 56) rotate(0) scale(1.16)" /><use xlink:href="#star" transform="translate(100 148) rotate(0) scale(0.64)" /><use xlink:href="#star" transform="translate(233 89) rotate(0) scale(0.35)" />
+</svg>

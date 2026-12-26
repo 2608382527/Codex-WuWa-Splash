@@ -64,9 +64,9 @@ async function lookup(dir,path){
   return await dir.getFileHandle(name);
  }catch(e){if(e.name==='NotFoundError')return null;throw e}
 }
-export async function installFilm(blob){
+export async function installFilm(blob,target){
  if(!window.showDirectoryPicker)throw Error('此浏览器请用启动包手动导入。');
- const dir=await window.showDirectoryPicker({mode:'readwrite',id:'tide-player'});
+ const dir=target||await window.showDirectoryPicker({mode:'readwrite',id:'tide-player'});
  if(!(await lookup(dir,'CodexSplash.exe')||await lookup(dir,'Shorekeeper.exe'))||
   !await lookup(dir,'Web/presets.json')||!await lookup(dir,'Web/index.html'))
   throw Error('请选择已解压的潮绘便携版根目录，其中含有 CodexSplash.exe 和 Web 文件夹。');

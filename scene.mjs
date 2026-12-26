@@ -1,6 +1,6 @@
-import {createFilm} from './film.mjs';
+import {createFilm} from './film.mjs?v=studio4';
 import {traceStill} from './trace.mjs';
-import {presets} from './styles.mjs';
+import {presets} from './styles.mjs?v=studio4';
 const cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 

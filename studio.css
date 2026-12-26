@@ -354,10 +354,10 @@ body:has(#manual[open]){overflow:hidden}
 #listen:hover span{background:#0a635b}
 #listen span svg{width:17px;height:17px}
 #filmBox[data-drag="true"] .release{opacity:1}
-.filmline,.sound{display:flex;align-items:center}
+.filmline,.filmline .sound{display:flex;align-items:center}
 .filmline{min-height:50px;gap:12px;padding:10px 17px;color:var(--muted);font-size:13px}
-.sound{color:var(--jade);font-weight:600;gap:7px}
-.sound .icon{height:17px;width:17px}
+.filmline .sound{color:var(--jade);font-weight:600;gap:7px}
+.filmline .sound .icon{height:17px;width:17px}
 #artist{padding-left:12px;border-left:1px solid var(--line);line-height:1.1}
 #clipTime{font-variant-numeric:tabular-nums;margin-left:auto;font-size:12px}
 #backEdit{font-weight:600;color:var(--jade)}

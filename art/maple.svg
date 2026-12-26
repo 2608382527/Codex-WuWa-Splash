@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 308 202">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0%" stop-color="#db593f"/><stop offset="33%" stop-color="#ffc977"/><stop offset="67%" stop-color="#fff0c3"/><stop offset="100%" stop-color="#c26840"/></linearGradient><linearGradient id="leaf" x2="1" y2="1"><stop offset="0%" stop-color="#ffe46f"/><stop offset="50%" stop-color="#f97026"/><stop offset="100%" stop-color="#b21d1f"/></linearGradient><g id="maple"><path fill="url(#leaf)" d="M0 1L-33 8 -28 0 -50-17 -34-18 -37-32 -16-20 -17-44 -8-37 0-64 9-38 18-43 16-21 36-30 32-17 46-15 27 0 33 6Z" /><path fill="none" d="M4 24Q-1 9 0-47M-30-14L0-2 30-15" stroke="#fff9bc" stroke-width="1.7" /></g></defs>
+<path fill="url(#sky)" d="M0 0H308V202H0z"/>
+<circle cx="200" cy="88" r="55" fill="#fff4c1" />
+<path fill="#e08347" d="M0 143L17 140 52 122 87 135 125 118 190 146 251 98 272 110 294 106 308 113V202H0Z" /><path fill="#ac4936" d="M0 114L34 135 82 143 117 159 165 167 238 140 272 127 308 119V202H0Z" />
+<path fill="#713039" d="M0 132Q114 144 202 202H0ZM227 202L308 143V202Z" />
+<path fill="#68212c" d="M0 0H258L179 14 140 37 159 15 96 27 54 58 82 28 0 44Z" />
+<use xlink:href="#maple" transform="translate(23 90) rotate(-23) scale(1.3)" /><use xlink:href="#maple" transform="translate(90 42) rotate(132) scale(1.18)" /><use xlink:href="#maple" transform="translate(157 137) rotate(28) scale(1.26)" /><use xlink:href="#maple" transform="translate(60 164) rotate(-51) scale(0.48)" /><use xlink:href="#maple" transform="translate(272 59) rotate(-38) scale(0.74)" /><use xlink:href="#maple" transform="translate(263 124) rotate(61) scale(0.45)" /><use xlink:href="#maple" transform="translate(211 75) rotate(12) scale(0.29)" /><use xlink:href="#maple" transform="translate(234 187) rotate(-34) scale(0.58)" />
+<path fill="none" d="M22 124Q94 176 168 111T322 83 M183 176Q221 172 267 142" stroke="#fff7d7" stroke-width="2" opacity="0.73"/>
+</svg>

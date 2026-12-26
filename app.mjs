@@ -1,8 +1,12 @@
+import {openRetouch} from './matte-edit.mjs';
 import {initUI} from './ui.mjs';
 import {supported,openSource,storeDraft,loadDraft,clearDraft} from './lib/media.mjs';
-import {prepare,suggest,filmFor} from './scene.mjs';
-import {encode,makeBundle,installFilm} from './output.mjs';
-import {presets} from './styles.mjs';
+import {prepare,suggest,filmFor} from './scene.mjs?v=studio4';
+import {encode,makeBundle,installFilm} from './output.mjs?v=studio4';
+import {presets} from './styles.mjs?v=studio4';
+import {mountVoices} from './voices/picker.mjs';
+import {isolate,applySubject,cutout} from './ai/index.mjs';
+import {templateStrip,survey,plans,helpers} from './creative.mjs';
 
 const $=id=>document.getElementById(id);
 const stage=$('stage'),p=stage.getContext('2d',{alpha:false}),drop=$('drop');
@@ -17,6 +21,175 @@ let address,product,action,refresh,changed=false,processing=false;
 // enters the renderer, saved draft or export pipeline.
 const movie=$('showreel'),gallery=$('gallery'),shelf=$('shelf');
 let reel=shelf.querySelector('[aria-pressed="true"]'),generation=0;
+let picker,selectStyle,advice,currentMarks,thinking,previewMask=false,loop=false;
+const history=new WeakMap();
+function capture(){
+ if(!marks)return;
+ const state={ink:[...marks.ink],subject:[...marks.subject],style:styleKey,radius:src.radius,matte:marks.matte,off:!!marks.off};
+ const h=history.get(marks)||{steps:[],index:-1},last=h.steps[h.index];
+ if(!last||last.style!==styleKey||last.radius!==src.radius||last.matte!==marks.matte||last.off!==state.off||String(last.ink)!==String(marks.ink)||String(last.subject)!==String(marks.subject)){
+  h.steps.splice(h.index+1);h.steps.push(state);if(h.steps.length>32)h.steps.shift();h.index=h.steps.length-1;
+  history.set(marks,h);
+ }
+ $('undo').disabled=h.index<=0;$('redo').disabled=h.index===h.steps.length-1;
+}
+function stepHistory(dir){
+ if(!marks||processing||!gallery.hidden)return;
+ if(refresh)rebuild();
+ const h=history.get(marks),step=h?.steps[h.index+dir];if(!step)return;
+ h.index+=dir;
+ Object.assign(marks,{ink:[...step.ink],subject:[...step.subject],matte:step.matte,off:step.off});
+ src.radius=step.radius;$('radius').value=src.radius;
+ setStyle(step.style);rebuild(true);
+}
+function cameraInfo(){
+ if(!marks)return;
+ const matte=marks.matte;
+ if(currentMarks!==marks||advice?.mask!==matte||advice?.off!==marks.off){
+  currentMarks=marks;
+  const primary=matte&&!marks.off?matte:suggest(src.image);
+  advice={...survey(src.image,primary,matte&&!marks.off?matte:null),primary,mask:matte,off:marks.off};
+  picker.setScene?.(advice.key);
+  $('tone').textContent=advice.name+' · 画面建议';
+  $('useTip').textContent='试试'+presets[advice.key].name;
+  $('altShot').disabled=advice.spots.length<2;
+ }
+ $('maskActions').hidden=!matte;
+ $('retouchOpen').hidden=!matte;
+ $('maskSwitch').textContent=marks.off?'启用分层':'关闭分层';
+ $('maskSwitch').setAttribute('aria-pressed',!marks.off);
+ if(!thinking){
+  $('segment').disabled=!!matte;
+  $('aiStatus').textContent=matte?(matte.backend==='webgpu'?'本机显卡':'本机 CPU')+(marks.off?' · 已切回轮廓模式':' · 主体已分离，可检查蒙版或另存透明图。'):'首次按需下载约 27 MB，在本机运行，优先使用显卡。';
+ }
+ capture();
+}
+function maskOff(){previewMask=false;$('maskView').setAttribute('aria-pressed','false')}
+function seeMask(){
+ if(!marks?.matte)return;
+ if(previewMask){original();return}
+ original();previewMask=true;photos=false;$('pin').hidden=true;$('maskView').setAttribute('aria-pressed','true');
+ const {alpha,width,height}=marks.matte;
+ const layer=document.createElement('canvas');layer.width=width;layer.height=height;
+ const ctx=layer.getContext('2d'),map=ctx.createImageData(width,height);
+ for(let i=0;i<width*height;i++){
+  map.data[i*4]=8;map.data[i*4+1]=46;map.data[i*4+2]=51;map.data[i*4+3]=Math.round((255-alpha[i])*.78);
+ }
+ ctx.putImageData(map,0,0);
+ const [x,y,w,h]=scene.rect;
+ p.drawImage(layer,x*stage.width,y*stage.height,w*stage.width,h*stage.height);
+}
+function stopAI(){
+ if(!thinking)return;
+ thinking.abort();thinking=null;
+ $('segment').innerHTML=segmentLabel;$('segment').disabled=false;
+ $('aiStatus').textContent='分离已取消，可继续使用原来的镜头。';
+}
+const segmentLabel=$('segment').innerHTML;
+async function segment(){
+ if(thinking){stopAI();return}
+ if(!src){
+  $('images').dataset.segment='true';$('images').click();return
+ }
+ if(!gallery.hidden)showGallery(false);
+ if(refresh)rebuild();
+ if(marks.matte)return;
+ original();
+ const request=thinking=new AbortController(),start=marks,first=String(marks.ink),center=String(marks.subject);
+ $('segment').textContent='取消分析';
+ const report=msg=>{if(thinking===request)$('aiStatus').textContent=msg};
+ report('正在准备本机分层…');
+ try{
+  const result=await isolate(src.image,{point:marks.subject,signal:request.signal,onProgress:report});
+  if(request!==thinking||marks!==start||processing)return;
+  if(String(marks.ink)===first&&String(marks.subject)===center){
+   marks.ink=[...result.ink];marks.subject=[...result.subject];
+  }
+  marks.matte=result;marks.off=false;thinking=null;
+  $('segment').innerHTML=segmentLabel;rebuild(true);seeMask();
+ }catch(e){
+  if(thinking===request){
+   report((e.name==='AbortError'?'已取消分析。':(e.message||'设备无法运行模型。'))+' 原镜头仍可用。');
+   thinking=null;$('segment').innerHTML=segmentLabel;
+  }
+ }
+}
+async function applyStyle(key){
+ if(processing)return;
+ setStyle(key);
+ if(!src){say('已选'+presets[key].name+'，导入图片后即可制作。');return}
+ if(!gallery.hidden)showGallery(false);
+ const item=src;
+ await picker.ready();
+ if(!processing&&item===src&&styleKey===key&&gallery.hidden){rebuild();draw(2.35)}
+}
+function wireWorkspace(){
+ selectStyle=templateStrip(guard(applyStyle));
+ picker=mountVoices({decode,getTakes:()=>takes,onChange:next=>{takes=next;updateTakes();defer()},stop:()=>{stop();movie.pause()},busy:()=>processing});
+ helpers({pick:()=>{if(!src)$('images').click()},show:chooseReel,pause:()=>{stop();movie.pause();picker.stop()},apply:guard(applyStyle)});
+ for(const card of $('railIdeas').children)card.onclick=guard(async()=>{
+  if(processing)return;
+  if((takes.some(Boolean)||$('text0').value||$('text1').value)&&!confirm('换成这位角色的推荐台词？当前配音与字幕会被替换。'))return;
+  $('library').close();
+  if(!$('audio').checked)$('audio').click();
+  $('voiceGame').value='hsr';$('voiceGame').dispatchEvent(new Event('change'));
+  await applyStyle(card.dataset.key);
+  $('voiceSpeaker').value=card.dataset.speaker;$('voiceSpeaker').dispatchEvent(new Event('change'));
+  $('voicePicker').scrollIntoView({block:'center',behavior:'smooth'});
+  await picker.ready();
+  if(!src)say('已选'+presets[styleKey].name+' · 导入图片开始制作。');
+ });
+ $('sameStyle').onclick=guard(()=>{applyStyle(plans[reel.dataset.reel][0]);if(!src)$('images').click()});
+ $('segment').onclick=guard(segment);
+ $('maskView').onclick=guard(seeMask);
+ $('maskSwitch').onclick=guard(()=>{if(!marks?.matte)return;marks.off=!marks.off;rebuild(true)});
+ $('retouchOpen').onclick=guard(()=>{
+  if(!marks?.matte||processing)return;
+  stop();picker.stop();movie.pause();const item=marks;
+  openRetouch(src.image,item.matte,guard(matte=>{
+   if(marks!==item||processing)return;
+   marks.matte=matte;marks.off=false;rebuild(true);seeMask();
+  }));
+ });
+ $('maskSave').onclick=guard(async()=>{
+  if(!marks?.matte)return;
+  const a=document.createElement('a');a.download=nameOf(src)+'-主体.png';
+  const blob=await cutout(src.image,marks.matte);a.href=URL.createObjectURL(blob);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ });
+ $('autoPoint').onclick=guard(()=>{
+  if(!src){$('images').click();return}
+  if(!gallery.hidden)showGallery(false);
+  marks.ink=[...advice.primary.ink];marks.subject=[...advice.primary.subject];
+  mode='ink';rebuild(true);
+ });
+ $('altShot').onclick=guard(()=>{
+  const spots=advice.spots,at=spots.findIndex(pt=>String(pt)===String(marks.ink));
+  marks.ink=[...spots[(at+1)%spots.length]];mode='ink';rebuild(true);
+ });
+ $('useTip').onclick=guard(()=>applyStyle(advice.key));
+ $('undo').onclick=guard(()=>stepHistory(-1));$('redo').onclick=guard(()=>stepHistory(1));
+ $('loop').onclick=()=>{$('loop').setAttribute('aria-pressed',loop=!loop)};
+ for(const [label,at] of [['落笔',s=>.82],['显色',s=>2.42],['收笔',s=>s.speak+.14],['转景',s=>s.speak+1.04],['片尾',s=>s.end-.36]]){
+  const b=document.createElement('button');b.textContent=label;
+  b.onclick=guard(()=>{if(refresh)rebuild();stop();draw(at(film.spec))});$('cuts').append(b);
+ }
+ window.addEventListener('paste',guard(e=>{
+  if(processing||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  const f=Array.from(e.clipboardData?.files||[]).filter(a=>a.type.startsWith('image/'));
+  if(f.length){e.preventDefault();return add(f)}
+ }));
+ window.addEventListener('keydown',guard(e=>{
+  if(!src||!gallery.hidden||document.querySelector('dialog[open]')||!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest?.('input,select,textarea,dialog,[contenteditable]'))return;
+  if(['z','y'].includes(e.key.toLowerCase())){e.preventDefault();stepHistory(e.shiftKey||e.key.toLowerCase()==='y'?1:-1)}
+ }));
+ $('localOption').hidden=!window.showDirectoryPicker;
+ $('format').addEventListener('change',formatHelp);
+}
+function formatHelp(){
+ $('formatNote').textContent=({mp4:'导出 H.264 视频，配音会合成到成片里。',zip:'下载成片和使用说明，可把压缩包交给 Codex 安装。',local:'先选择潮绘目录，成片会加入空位。批量仍导出 ZIP。'})[$('format').value];
+}
+
 function releaseMovie(){
  ++generation;movie.pause();movie.hidden=true;$('listen').hidden=false;
  if(movie.hasAttribute('src')){movie.removeAttribute('src');movie.load()}
@@ -25,7 +198,7 @@ function releaseMovie(){
 function chooseReel(card){
  releaseMovie();reel=card;
  const key=card.dataset.reel,title=card.getAttribute('aria-label');
- $('still').src='./reels/'+key+'.jpg';$('still').alt=title;
+ $('filmIdea').textContent=plans[key][1];$('still').src='./reels/'+key+'.jpg';$('still').alt=title;
  $('title').textContent=title;$('title').title=title;
  $('artist').textContent=card.dataset.voice;$('clipTime').textContent=card.dataset.time+' 秒';
  $('listen').setAttribute('aria-label','播放'+title+'，带原声');
@@ -39,6 +212,7 @@ function movieProblem(){
 }
 async function listen(){
  if(processing||gallery.hidden)return;
+ picker?.stop();
  if(!movie.hidden){if(movie.paused)await movie.play();else movie.pause();return}
  const id=++generation;
  movie.src='./reels/'+reel.dataset.reel+'.mp4';movie.controls=true;
@@ -46,10 +220,10 @@ async function listen(){
  try{await movie.play()}catch{if(id===generation)movieProblem()}
 }
 function showGallery(show){
- if(show){stop();chooseReel(reel)}
+ if(show){stopAI();picker?.stop();stop();chooseReel(reel)}
  else releaseMovie();
  const hasArt=!!src?.file;
- $('player').hidden=show;gallery.hidden=!show;
+ $('timeline').hidden=show;$('player').hidden=show;gallery.hidden=!show;
  document.querySelector('.workspace').dataset.showcase=String(show);
  document.querySelector('.tray').hidden=show;
  $('backEdit').hidden=!hasArt;$('store').hidden=!hasArt;
@@ -100,11 +274,12 @@ function updateTakes(){
  });
 }
 function mixVoice(list,settings){
- if(!list.length)return null;
+ if(!list.some(a=>a.buffer))return null;
  const sampleRate=48000,length=Math.floor(settings.end*sampleRate);
  const buffer=new AudioBuffer({length,numberOfChannels:2,sampleRate});
  let cursor=settings.speak;
- for(const {buffer:part} of list){
+ for(const {buffer:part,seconds} of list){
+  if(!part){cursor+=seconds+settings.gap;continue}
   const base=Math.round(cursor*sampleRate);
   for(let ch=0;ch<2;ch++){
    const source=part.getChannelData(Math.min(ch,part.numberOfChannels-1)),out=buffer.getChannelData(ch);
@@ -125,7 +300,7 @@ function frame(time){
  film.draw(time);p.drawImage(film.out,0,0,stage.width,stage.height);
 }
 function draw(time){
- if(!film)return;photos=false;$('pin').hidden=true;clock(time);frame(t);
+ if(!film)return;if(previewMask)maskOff();photos=false;$('pin').hidden=true;clock(time);frame(t);
 }
 function showPin(){
  const point=marks[mode],rect=scene.rect;
@@ -138,13 +313,13 @@ function showPin(){
  for(const id of ['ink','subject'])$(id).setAttribute('aria-pressed',String(id===mode));
 }
 function original(){
- stop();if(!scene)return;
+ stop();maskOff();if(!scene)return;
  if(film)clock(0);photos=true;p.drawImage(scene.photo,0,0,stage.width,stage.height);showPin();
 }
 function setStyle(key){
  if(!Object.hasOwn(presets,key))key='spring';
  styleKey=key;if(src)src.style=key;
- for(const b of $('styles').querySelectorAll('[data-style]'))b.setAttribute('aria-pressed',String(b.dataset.style===key));
+ selectStyle?.(key);picker?.setStyle(key);
 }
 function rebuild(trace=false,reset=true){
  clearTimeout(refresh);refresh=null;stop();
@@ -153,16 +328,22 @@ function rebuild(trace=false,reset=true){
  if(!gallery.hidden)showGallery(false);
  if(trace||changed||!scene){
   scene=prepare(src.image,$('size').value,marks);changed=false;
+  if(marks.matte&&!marks.off)applySubject(scene,marks.matte);
   stage.width=scene.width;stage.height=scene.height;drop.style.aspectRatio=scene.width+'/'+scene.height;
  }
  const enabled=$('audio').checked;
- const entries=enabled?takes.map((a,i)=>a&&({...a,text:$('text'+i).value.trim()})).filter(Boolean):[];
- const lines=entries.map(a=>({seconds:a.buffer.duration,by:$('speaker').value.trim(),text:a.text}));
+ const entries=enabled?takes.map((a,i)=>{
+  const text=$('text'+i).value.trim();
+  return (a||text)?{buffer:a?.buffer,seconds:a?.buffer.duration??clamp(text.length*.17,1.95,5.6),text}:null;
+ }).filter(Boolean):[];
+ const recorded=entries.reduce((n,a)=>n+(a.buffer?.duration||0),0);
+ if(recorded>0&&entries.some(a=>!a.buffer))for(const a of entries)if(!a.buffer)a.seconds=Math.min(a.seconds,Math.max(.7,16.7-recorded));
+ const lines=entries.map(a=>({seconds:a.seconds,by:$('speaker').value.trim(),text:a.text}));
  if(lines.length===1)lines.push({seconds:0,by:'',text:''});
  film?.dispose?.();film=null;mix=null;
  film=filmFor(scene,styleKey,+$('radius').value,$('side').value,lines);
  mix=mixVoice(entries,film.spec);$('duration').textContent=film.spec.end.toFixed(2);$('seek').max=film.spec.end;
- original();
+ cameraInfo();original();
 }
 function defer(trace=false){
  stop();clearProduct();clearTimeout(refresh);changed||=trace;
@@ -171,12 +352,12 @@ function defer(trace=false){
 function flush(){
  if(refresh||changed)rebuild();
  if(!film)throw Error('请先导入一张图片。');
- if($('audio').checked&&!mix)throw Error('请选一段录音，或关闭原声选项。');
+ if($('audio').checked&&!mix&&!$('text0').value.trim()&&!$('text1').value.trim())throw Error('请选择对白、添加录音，或关闭声音与字幕。');
 }
 async function play(restart=false){
  if(processing)return;
  if(playing&&!restart){stop();return}
- flush();stop();const id=stamp;
+ picker.stop();await picker.ready();if(processing||!gallery.hidden)return;flush();stop();const id=stamp;
  if(restart||t>=film.spec.end-.04)t=0;
  if(mix){
   const a=context();await a.resume();if(id!==stamp)return;
@@ -188,7 +369,7 @@ async function play(restart=false){
  const run=()=>{
   if(id!==stamp||!playing)return;
   try{
-   const u=time()-epoch;if(u>=film.spec.end){draw(film.spec.end);stop();return}
+   const u=time()-epoch;if(u>=film.spec.end){draw(film.spec.end);stop();if(loop&&!document.hidden)guard(play)(true);return}
    if(u-previous>.014){draw(u);previous=u}
    tick=requestAnimationFrame(run);
   }catch(e){stop();failure(e)}
@@ -207,7 +388,7 @@ function showQueue(){
  if(src.pages>1)for(let i=1;i<=src.pages;i++)selectBox.add(new Option('第 '+i+' / '+src.pages+' 页',i,false,i===src.page));
 }
 async function select(i,items=queue,n=items[i].page,quiet=false){
- if(!quiet){if(refresh)rebuild();stop();toggleBusy(true);say('正在读取画面…')}
+ if(!quiet){stopAI();picker.stop();if(refresh)rebuild();stop();toggleBusy(true);say('正在读取画面…')}
  let fileSource;
  const candidate=items[i];
  try{
@@ -228,7 +409,7 @@ async function select(i,items=queue,n=items[i].page,quiet=false){
    throw Error(nameOf(candidate)+' 无法读取，已从队列移除。'+e.message);
   }
   throw e;
- }finally{if(!quiet)toggleBusy(false)}
+ }finally{if(!quiet){toggleBusy(false);if(src)picker.setStyle(src.style)}}
 }
 async function add(files){
  if(processing||!files.length)return;
@@ -248,7 +429,11 @@ async function processFilm({batch=false}={}){
  if(processing)return;
  if(!src){$('images').click();return}
  if(!gallery.hidden)showGallery(false);
- stop();flush();clearProduct();
+ stopAI();stop();picker.stop();
+ const direct=!batch&&$('format').value==='local'&&window.showDirectoryPicker;
+ const target=direct?await window.showDirectoryPicker({mode:'readwrite',id:'tide-player'}):null;
+ await picker.ready();if(processing||!src)return;
+ flush();clearProduct();
  action=new AbortController();const signal=action.signal;toggleBusy(true);$('progress').value=0;
  const originalIndex=index,zip=$('format').value==='zip',fps=+$('fps').value;
  const total=batch?queue.length:1,base=nameOf(src),files={},list=[];
@@ -285,7 +470,13 @@ async function processFilm({batch=false}={}){
   link.href=address;link.hidden=false;
   $('install').hidden=!product||!window.showDirectoryPicker;
   $('progress').value=1;
-  say((batch?total+' 支独立视频已打包':zip?'启动包已就绪':'视频已生成')+' · '+(result.size/1024**2).toFixed(1)+' MB');
+  const silent=$('audio').checked&&takes.some((a,i)=>!a&&$('text'+i).value.trim());
+  say((batch?total+' 支独立视频已打包':zip?'启动包已就绪':'视频已生成')+' · '+(result.size/1024**2).toFixed(1)+' MB'+(silent?' · 未配录音的台词仅显示字幕':''));
+  if(target){
+   $('cancel').hidden=true;
+   const slot=await installFilm(product,target);
+   if(slot)say('已加入 '+slot+' · 用潮绘入口启动即可参与随机轮换。');
+  }
  }catch(e){
   if(batch&&index!==originalIndex)await select(originalIndex,queue,queue[originalIndex].page,true);
   if(signal.aborted){say('已取消，素材和设置仍在。');original()}
@@ -302,6 +493,7 @@ async function install(){
 }
 const fields=['size','fps','side','format','speaker','text0','text1'];
 async function store(){
+ await picker.ready();if(processing)return;
  const materials=queue.map(({image,...item})=>item);
  const controls=Object.fromEntries(fields.map(id=>[id,$(id).value]));
  await storeDraft({ver:1,materials,index,controls,audio:$('audio').checked,sounds:takes.map(a=>a?.file||null)});
@@ -312,11 +504,12 @@ async function restore(){
  const d=await loadDraft();
  if(!d||d.ver!==1){$('cacheInfo').textContent='未暂存';throw Error('没有可恢复的草稿，可能已过期。')}
  if(!confirm('恢复上次暂存的素材和设置？当前未暂存的更改会被替换。'))return;
- toggleBusy(true);stop();
+ stopAI();toggleBusy(true);stop();
  try{
   const restored=await Promise.all(d.sounds.map(f=>f?decode(f):null));
   for(const id of fields)$(id).value=d.controls[id];
-  takes=restored;updateTakes();$('audio').checked=d.audio;
+  if(!window.showDirectoryPicker&&$('format').value==='local')$('format').value='zip';
+  formatHelp();takes=restored;picker.manual();updateTakes();$('audio').checked=d.audio;
   if(d.materials[d.index]?.file)await select(d.index,d.materials);
   else {if(src)rebuild(true);say('已恢复原声和设置，请导入图片。');return}
   say('已恢复浏览器中的草稿。');
@@ -324,13 +517,18 @@ async function restore(){
 }
 function wire(){
  initUI();$('images').accept=supported;
- $('images').onchange=guard(e=>{const f=Array.from(e.target.files);e.target.value='';return add(f)});
- wireGallery();
+ $('images').oncancel=()=>delete $('images').dataset.segment;
+ $('images').onchange=guard(async e=>{
+  const f=Array.from(e.target.files),auto=e.target.dataset.segment;delete e.target.dataset.segment;
+  e.target.value='';await add(f);if(f.length&&auto&&src)await segment();
+ });
+ wireGallery();wireWorkspace();
  $('page').onchange=guard(()=>select(index,queue,+$('page').value));
  $('remove').onclick=guard(async()=>{
   const left=queue.filter((_,i)=>i!==index);
   if(left.length){await select(Math.max(0,index-1),left);return}
-  stop();clearTimeout(refresh);refresh=null;clearProduct();film?.dispose?.();
+  stopAI();stop();clearTimeout(refresh);refresh=null;clearProduct();film?.dispose?.();
+  $('maskActions').hidden=true;$('segment').disabled=false;currentMarks=advice=null;picker.setScene?.(null);$('aiStatus').textContent='导入图片后可在本机分离主体。';
   activeSource?.dispose();activeSource=null;film=src=scene=marks=mix=null;
   p.clearRect(0,0,stage.width,stage.height);queue=[];index=0;changed=false;
   $('queue').replaceChildren();showGallery(true);
@@ -363,7 +561,6 @@ function wire(){
  $('radius').onchange=guard(()=>{rebuild();draw(1.46)});
  $('original').onclick=original;$('play').onclick=guard(()=>play());$('reset').onclick=guard(()=>{stop();draw(0)});
  $('seek').oninput=guard(()=>{const time=+$('seek').value;stop();if(refresh)rebuild();draw(time)});
- for(const b of $('styles').querySelectorAll('[data-style]'))b.onclick=guard(()=>{setStyle(b.dataset.style);if(!src){say("已选"+b.textContent.trim()+"，导入图片后即可制作。");return}rebuild();draw(2.35)});
  $('size').onchange=guard(()=>rebuild(true));
  for(const id of ['fps','format'])$(id).onchange=clearProduct;
  for(const id of ['audio','side'])$(id).onchange=guard(()=>rebuild());
@@ -373,10 +570,10 @@ function wire(){
    if(refresh)rebuild();toggleBusy(true);stop();try{
     const next=await decode(file);
     if(next.buffer.duration+(takes[1-i]?.buffer.duration||0)>16)throw Error('两段声音合计请控制在 16 秒以内。');
-    takes[i]=next;updateTakes();$('audio').checked=true;rebuild();
+    takes[i]=next;picker.manual(i);updateTakes();$('audio').checked=true;rebuild();
    }finally{toggleBusy(false)}
   });
-  $('clear'+i).onclick=guard(()=>{takes[i]=null;$('text'+i).value='';updateTakes();if(!takes.some(Boolean))$('audio').checked=false;rebuild()});
+  $('clear'+i).onclick=guard(()=>{takes[i]=null;$('text'+i).value='';picker.manual(i);updateTakes();if(!takes.some(Boolean)&&!$('text'+(1-i)).value.trim())$('audio').checked=false;rebuild()});
  }
  for(const id of ['speaker','text0','text1'])$(id).oninput=()=>defer();
  $('export').onclick=guard(()=>processFilm());
@@ -386,11 +583,11 @@ function wire(){
  $('store').onclick=guard(store);$('restore').onclick=guard(restore);
  $('clear').onclick=guard(async()=>{await clearDraft();$('cacheInfo').textContent='未暂存';say('草稿已清空。当前画面仍可编辑。')});
  window.addEventListener('keydown',e=>{
-  if(!processing&&e.code==='Space'&&!e.target.closest('input,button,select,a,textarea,dialog,video')){
+  if(!processing&&!document.querySelector('dialog[open]')&&e.code==='Space'&&!e.target.closest('input,button,select,a,textarea,dialog,video')){
    e.preventDefault();guard(()=>gallery.hidden?play():listen())()
   }
  });
- window.addEventListener('pagehide',()=>{action?.abort();stop();releaseMovie()});
+ window.addEventListener('pagehide',()=>{action?.abort();stopAI();stop();releaseMovie()});
 }
 async function start(){
  wire();updateTakes();
