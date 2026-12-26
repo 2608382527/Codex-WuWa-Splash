@@ -1,0 +1,14 @@
+/* The original SVG, label, focus ring and selection check stay in the DOM. */
+#styles button canvas.tide-motion {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:-2;
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce) {
+  #styles button:hover img {transform:none}
+  #styles button img {transition:none}
+  #styles button canvas.tide-motion {display:none}
+}

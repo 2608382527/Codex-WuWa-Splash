@@ -12,6 +12,11 @@
   <link rel="stylesheet" href="./studio.css?v=studio4">
   <link rel="stylesheet" href="./voices/voices.css?v=studio4">
   <link rel="stylesheet" href="./workbench.css?v=studio4">
+  <link rel="stylesheet" href="./storyboard.css?v=atelier1">
+  <link rel="stylesheet" href="./timeline.css?v=atelier1">
+  <link rel="stylesheet" href="./motion-preview.css?v=atelier1">
+  <link rel="stylesheet" href="./recent.css?v=atelier1">
+  <link rel="stylesheet" href="./atelier.css?v=atelier1">
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -42,6 +47,7 @@
         <strong>潮绘</strong><span>Codex 启动动画工坊</span>
       </div>
       <nav aria-label="帮助与项目">
+        <button id="watchReels">作品展映</button>
         <span class="privacy"><svg class="icon " aria-hidden="true"><use href="#i-lock"/></svg>素材仅在本机处理</span>
         <button id="howInstall">接入 Codex</button>
         <button id="guide" aria-haspopup="dialog"><svg class="icon " aria-hidden="true"><use href="#i-help"/></svg>使用指南</button>
@@ -55,10 +61,11 @@
     <main>
       <section class="workspace" data-showcase="true" aria-label="画面与播放">
         <div class="line headline">
+          <span id="demoTag">可编辑示例</span>
           <h1 id="title" aria-live="polite">二月 · 向春而行的午后</h1>
           <select id="page" aria-label="PDF 页码" hidden></select>
           <div class="import-group">
-            <span class="formats">PNG · JPG · WebP · SVG · PDF</span>
+            <span class="formats">图片 / PDF</span>
             <label class="import"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>导入图片<input id="images" multiple type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" aria-label="导入一张或多张图片、PDF"></label>
           </div>
         </div>
@@ -103,6 +110,7 @@
         <div id="player" hidden>
           <div id="drop" aria-label="拖入图片，或点击原画选择位置" tabindex="0">
             <canvas id="stage" width="1920" height="1080">请使用支持 Canvas 的桌面浏览器。</canvas>
+            <canvas id="lens" width="240" height="240" hidden aria-hidden="true"></canvas>
             <div id="pin" aria-hidden="true" data-mode="ink" hidden></div>
             <div class="release" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>松开以导入图片或 PDF</div>
           </div>
@@ -112,22 +120,24 @@
             <span id="now">00.00</span>
             <input type="range" id="seek" min="0" max="8" step=".01" value="0" aria-label="播放位置">
             <span id="duration">08.00</span>
-            <button id="original" title="回到原画选择位置">看原画</button>
+            <button id="original" title="按住对比原画，或用键盘切换" aria-pressed="false"><span>按住</span>看原图</button>
             <button id="screen" title="全屏预览" aria-label="全屏预览"><svg class="icon " aria-hidden="true"><use href="#i-expand"/></svg></button>
           </div>
         </div>
         <div id="timeline" hidden>
-          <div class="line"><div id="cuts" aria-label="跳转到画面阶段"></div>
+          <div class="line editbar"><span id="tip" role="status">点画面设起笔位置</span>
             <div class="tools"><button id="undo" title="撤销镜头或模板 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="loop" aria-pressed="false" title="循环播放">循环</button></div>
           </div>
-          <div id="analysis"><span id="tone"></span><button id="useTip"></button><button id="altShot">换个落笔点</button></div>
+          <div id="storyboard"></div>
+          <div id="dialogueTrack"></div>
+          <div class="demoAudio" hidden id="demoAudio"><span id="sampleState" role="status"></span><button id="loadVoice">载入示例原声</button></div>
         </div>
         <section class="tray" hidden aria-label="切换原画">
           <div class="line tray-top">
             <h2>素材</h2>
             <span class="drop-hint">可拖入多张图片，逐张编辑</span>
             <div class="tray-actions">
-              <button id="example">欣赏鸣潮成片</button>
+              <button id="example">试用二月示例</button>
               <button id="remove" title="移除当前素材"><svg class="icon " aria-hidden="true"><use href="#i-trash"/></svg>移除</button>
               <button id="batch" hidden>批量生成</button>
             </div>
@@ -138,13 +148,30 @@
           <div class="cache-info"><svg class="icon " aria-hidden="true"><use href="#i-clock"/></svg><span id="cacheInfo">未暂存</span></div>
           <div class="cache-actions">
             <button id="store" hidden>暂存 24 小时</button>
-            <button id="restore">恢复</button>
-            <button id="clear" title="清空此浏览器的暂存">清空</button>
+            <button id="restore" disabled>恢复</button>
+            <button id="clear" disabled title="清空此浏览器的暂存">清空</button>
           </div>
         </div>
+        <div id="recent"></div>
       </section>
+    </main>
+    <div class="inspector">
       <aside aria-label="创作设置">
-        <section class="panel templates">
+        <div class="line mode-line">
+          <h2>创作设置</h2>
+          <div class="segments" role="group" aria-label="编辑模式"><button id="simple" aria-pressed="true">简洁</button><button id="advanced" aria-pressed="false">专业</button></div>
+        </div>
+        <div class="sections" role="group" aria-label="工具">
+          <button data-tab="looks" aria-pressed="true">方案</button><button data-tab="shot" aria-pressed="false">镜头</button><button data-tab="sound" aria-pressed="false">声音</button><button data-tab="output" aria-pressed="false">导出</button>
+        </div>
+        <div class="panes">
+        <section class="panel templates" id="looks">
+          <div class="line"><h2>为这张图设计</h2><button id="shufflePlans"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>换一组</button></div>
+          <div id="proposals" aria-label="三套镜头方案"></div>
+          <div class="line ideaFoot"><span id="planNote"></span><button id="tryPlan">试看方案</button></div>
+          <div id="analysis"><span id="tone"></span><button id="useTip"></button></div>
+          <div class="paletteRow"><div id="swatches" aria-label="提取的画面配色"></div><label><input type="checkbox" id="matchColor" checked>让光效跟随原图</label></div>
+          <div class="split"></div>
           <div class="line"><h2>动画模板 <small id="styleCount"></small></h2><button id="favorite" aria-pressed="false">☆ 收藏当前</button></div>
           <div id="categories" role="group" aria-label="模板分类"></div>
           <div id="styles" role="group" aria-label="动画模板">
@@ -152,9 +179,12 @@
           </div>
           <p class="hint" id="styleNote"></p>
         </section>
-        <section class="panel focus">
+        <section class="panel focus" id="shot" hidden>
+          <div class="line"><h2>从哪里开始</h2><button id="autoPoint">恢复自动取景</button></div>
+          <div class="finder"><canvas id="detail" width="300" height="180"></canvas><div><strong id="startLabel">自动取景</strong><button id="altShot">换一个起点 ↗</button></div></div>
+          <button id="adjust">在画面上调整</button>
           <div class="line">
-            <h2>镜头定位</h2>
+            <b>调整位置</b>
             <div class="segments" role="group" aria-label="选择要设置的位置">
               <button id="ink" aria-pressed="true"><svg class="icon " aria-hidden="true"><use href="#i-pen"/></svg>落笔点</button>
               <button id="subject" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#i-focus"/></svg>主体</button>
@@ -162,11 +192,18 @@
           </div>
           <p class="hint" id="locationHint">在原画上点选想先画出的细节。</p>
           <div class="radius"><label for="radius">局部范围</label><input type="range" id="radius" min="50" max="200" step="5" value="115"><output for="radius" id="radiusValue">115</output></div>
-          <div class="aiRow"><button id="segment"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>AI 分离主体</button><button id="autoPoint">智能取景</button></div>
+          <div class="proTools">
+            <div class="radius"><label for="rate">运镜速度</label><input id="rate" type="range" min="85" max="140" value="100" step="5"><output id="rateLabel" for="rate">1.00×</output></div>
+            <div class="radius"><label for="density">粒子密度</label><input id="density" type="range" min="0" max="150" step="10" value="100"><output id="densityLabel" for="density">100%</output></div>
+            <p class="hint">运镜速度同步调整收笔时间，保留录音原速。</p>
+          </div>
+          <details id="precision"><summary>精细调整 · AI 主体分离</summary>
+          <div class="aiRow"><button id="segment"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>AI 分离主体</button></div>
           <p id="aiStatus" class="hint" role="status">按需加载模型，在本机运行。优先使用显卡。</p>
           <div id="maskActions" hidden><button id="maskView" aria-pressed="false">查看蒙版</button><button id="maskSwitch" aria-pressed="true">关闭分层</button><button id="retouchOpen">修边</button><button id="maskSave">透明 PNG ↓</button></div>
+          </details>
         </section>
-        <section class="panel sound">
+        <section class="panel sound" id="sound" hidden>
           <div class="line">
             <h2>声音与字幕</h2>
             <button id="voiceHelp" aria-haspopup="dialog">语音包指南</button>
@@ -196,7 +233,7 @@
             <p class="hint">收笔后依次播放，录音合计最多 16 秒。</p>
           </div>
         </section>
-        <section class="panel output">
+        <section class="panel output" id="output" hidden>
           <h2>导出设置</h2>
           <div class="form-row">
             <select id="size" aria-label="输出画幅与分辨率">
@@ -213,10 +250,14 @@
             <option value="local" id="localOption" hidden>生成并加入本机潮绘</option>
           </select>
           <p class="hint" id="formatNote">导出 H.264 视频，配音会合成到成片里。</p>
+          <div class="split"></div><div class="line"><h2>成片检查</h2><button id="verify">重新检查</button></div>
+          <ul id="health" aria-live="polite"></ul>
+          <button id="fix" hidden>裁去检测到的黑边</button><button id="undoCrop" hidden>还原完整画面</button>
         </section>
+        </div>
       </aside>
-    </main>
     <section class="export-panel" aria-label="生成和保存">
+      <button id="formatSummary" title="查看成片检查与导出设置"><span>MP4 · 1080p</span><span id="soundSummary"></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       <p id="message" role="status" hidden></p>
       <progress id="progress" max="1" value="0" aria-label="生成进度" hidden></progress>
       <div class="buttons">
@@ -226,19 +267,27 @@
         <button id="install" class="muted" hidden>加入本机潮绘</button>
       </div>
     </section>
+    </div>
   </div>
+  <dialog id="warning" aria-labelledby="warningTitle"><div class="line"><h2 id="warningTitle">导出前确认</h2><button id="closeWarning" aria-label="取消">✕</button></div>
+    <div class="manual-body"><p id="why"></p><div class="actions"><button id="proceed">保持现状导出</button><button class="primary" id="resolve">去处理</button></div></div>
+  </dialog>
   <dialog id="manual" aria-labelledby="manualTitle">
     <div class="line"><h2 id="manualTitle">使用指南</h2><button id="closeGuide" autofocus title="关闭" aria-label="关闭使用指南"><svg class="icon " aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="manual-body">
+      <h3>先试一次</h3>
+      <p>首页使用二月公开成片的封面局部，可直接改起点、选模板、调时间和生成视频。两句原声从这支成片按需读取，约 19 MB，节省流量模式可手动载入。点击「作品展映」能看完整原片。</p>
+      <p>每张图有三套构图，可换一组。点缩略图定位到分镜，点名称旁的勾选框多选，按 Shift 连选，Ctrl 或 ⌘ 追加。连播只预览选段，生成时始终保留完整视频。按住「看原图」可临时对比。点击「专业」可在镜头面板里控制速度和粒子密度。</p>
+      <p>拖动时间轴上的对白调整入场时间，方向键每次 0.05 秒，按住 Shift 为 0.25 秒。字幕和声音始终一起移动。第一个起点不会早于收笔。选择「导出」可检查画幅、对白和成片长度。</p>
       <h3>本机制作</h3>
       <p>可以粘贴图片。画面阶段按钮能跳到落笔、显色、转景和片尾，空格键控制播放。用 Ctrl+Z 撤销模板、范围或镜头变更，Ctrl+Shift+Z 重做。在画布上用方向键微调，按住 Shift 加快。</p>
       <p>智能取景分析轮廓、颜色和视觉重心。可换一个落笔点，或手动点画面微调。点击 AI 分离主体会按需下载模型并在浏览器里运行。查看蒙版检查发丝和道具。点「修边」补回主体或擦除背景。结果不理想可关闭分层，随时恢复原来的效果。</p>
       <h3>鸣潮原声开场</h3>
-      <p>选中二月、十一月或《泡影的梦》，再点封面播放有声成片。动画模板用于你导入的图片。制作中可以点「欣赏鸣潮成片」，通过「返回我的作品」继续编辑。</p>
+      <p>选中二月、十一月或《泡影的梦》，再点封面播放有声成片。动画模板用于你导入的图片。制作中可以点「作品展映」，通过「返回我的作品」继续编辑。</p>
       <h3>从原画到开场</h3>
       <ol>
         <li>导入一张或多张图片，也可以直接拖到画布。PDF 可选择页码。选择素材后，点击模板试不同风格。</li>
-        <li>点击「落笔点」，在画面上选一处细节，例如手中的纸鹤。切到「主体」，再点镜头要带到的人物。可拖动标记调整位置。</li>
+        <li>打开「镜头」，点击「落笔点」，在画面上选一处细节，例如手中的纸鹤。切到「主体」，再点镜头要带到的人物。可拖动标记调整位置。</li>
         <li>需要声音时，开启「声音与字幕」，选择游戏和角色，再选台词。在线声音用于试听。导入配对的本地文件可合成原声，单填文字会生成无声字幕。两句依次在收笔后显示。请使用你有权使用的素材。</li>
         <li>多图可分别设置镜头，批量生成会将每张选定页面的独立 MP4 打包，录音和字幕共用。点击播放检查画面。选择画幅和帧率，点击生成，再下载 MP4 或 Codex 启动包。若设备编码失败，请尝试新版桌面 Chrome 或 Edge，选择 720p 和 30 帧。</li>
       </ol>
@@ -246,7 +295,7 @@
       <p>下载并完整解压<a href="https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">潮绘 Windows x64 便携版</a>。生成后，如果出现「加入本机潮绘」，请选中含 <code>CodexSplash.exe</code> 和 <code>Web</code> 的目录。也可以下载启动包，按包内说明导入，保留已有作品。</p>
       <p>运行 <code>PlayAll.exe</code> 预览，双击 <code>CodexSplash.exe</code> 通过潮绘启动 Codex。原来的直达入口仍可使用。</p>
       <h3>素材和隐私</h3>
-      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。选择在线角色时，浏览器会请求对应游戏的公开台词目录。试听时会访问对应音频站点。收藏仅保存模板名称，首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存一份不超过 50 MB 的草稿，有效期 24 小时。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
+      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。选择在线角色时，浏览器会请求对应游戏的公开台词目录。试听时会访问对应音频站点。收藏仅保存模板名称，首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存最近 3 份草稿，每份不超过 50 MB，有效期 24 小时。第 4 次暂存会替换最早的一份。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
     </div>
   </dialog>
   <dialog id="voicesGuide" aria-labelledby="voiceTitle">
@@ -289,6 +338,6 @@
     </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用动画工坊。</noscript>
-  <script type="module" src="./app.mjs?v=studio4"></script>
+  <script type="module" src="./app.mjs?v=atelier1"></script>
 </body>
 </html>

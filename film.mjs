@@ -2,6 +2,7 @@
 // Camera keys use the original 1920-wide painting coordinate system.
 export function createFilm(id,recipe,photo,art,mask,voices) {
 'use strict';
+const density=recipe.density??1,rate=recipe.rate||1;
 const m=recipe.motion,D=recipe.direction.slice();
 if(recipe.custom){
  const [x,y]=m.detail;
@@ -21,8 +22,7 @@ const spec={speak:m.penEnd,end:recipe.frames/60,gap:recipe.gap,meter:recipe.acce
  focus:[ax,ay],pivot:frame,point:[ax,ay],radius:rx,front:m.front,drift:m.drift,accent,secondary:m.colors[1],ink:inkTone,paper};
 const cv=(w=W,h=H)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),
  ctx=(c,cpu=false)=>c.getContext('2d',{willReadFrequently:cpu});
-const voiceLength=voices.length===2?voices[0].seconds+spec.gap+voices[1].seconds:0;
-spec.end=Math.max(recipe.custom?8.04:spec.end,spec.speak+voiceLength+.91);
+spec.end=Math.max(8.04,...voices.map(v=>v.start+v.seconds+.91));
 const peaks=style==='PV';
 const pace=peaks?.85:style==='手绘'?1:1.07;
 const keys=[
@@ -405,7 +405,7 @@ function living(g,t) {
   g.save();
   const full=curve(4.42,5.92,t);
   // Moving dust in the paper grain, then glints illuminated by the active light source.
-  for(let i=0;i<77;i++){
+  for(let i=0;i<77*density;i++){
     let phase=rand(i+151)*TAU;
     let z=.2+.86*rand(100+i);
     let x=W*rand(801+i)+25*z*sin(t*.99+phase),y=H*fract(rand(511+i)-t*.026*z);
@@ -417,7 +417,7 @@ function living(g,t) {
   g.globalAlpha=1;
   let opening=curve(4.3,5.14,t);
   if(B) {
-    for(let i=0;i<22;i++){
+    for(let i=0;i<22*density;i++){
       let a=rand(716+i),k=rand(271+i);
       let x=41+1820*rand(511+i)+47*sin(t*.87+47*a);
       let d=t-4.36;
@@ -437,7 +437,7 @@ function living(g,t) {
     mist(g,854+55*sin(t),491,314,'#bce2ff37','#d7a8ff00');
   } else {
     const weather=curve(1.73,3.25,t)*.34+.56*full;
-    for(let i=0;i<53;i++){
+    for(let i=0;i<53*density;i++){
       let p=rand(i+699),z=.32+.89*rand(i+431),speed=.74;
       let x=fract(rand(i+304)+t*.039*z)*2140-115+48*sin(1.8*t*z+i);
       let y=fract(rand(i+527)+t*(.079+.031*z)*speed)*1260-110+36*sin(t*1.9+p*TAU);
@@ -448,7 +448,7 @@ function living(g,t) {
     }
     if(S){
       let d=t-4.26,j=win(-.1,.53,1.21,2.51,d);
-      for(let i=0;i<24;i++){
+      for(let i=0;i<24*density;i++){
         let a=TAU*rand(69+i)+.39*d;
         let r=(112+512*d)*(.9+rand(700+i)*.4);
         leaf(g,844+r*cos(a),536+r*sin(a)*.74+59*d*d,1.27*rand(i+14),a+2.89*d,d*3.6+i,.85*j,1);
@@ -566,13 +566,11 @@ function motifAction(g,t,c){
  g.restore();
 }
 function titles(g,t,voices){
- if(t<spec.speak-.43)return;
+ if(t<spec.speak/rate-.43)return;
  const right=recipe.side==='right',w=452,x=right?W-94-w:94,y=H-68;
- const silent=voices.length!==2;
- if(silent) voices=[{by:'',text:'',seconds:0},{by:'',text:'',seconds:0}];
- const late=spec.speak+voices[0].seconds+spec.gap;
- const v=t<late-.085?voices[0]:voices[1],at=v===voices[0]?spec.speak:late;
- const show=curve(spec.speak-.42,spec.speak+.06,t);
+ const silent=!voices.length;
+ const v=voices.length>1&&t>=voices[1].start-.075?voices[1]:voices[0]||{start:0,seconds:0,text:''},at=v.start;
+ const show=curve(spec.speak/rate-.42,spec.speak/rate+.06,t);
  const opacity=win(at-.061,at+.11,at+v.seconds-.011,at+v.seconds+.159,t);
  const pr=clamp(t/(spec.end-.32));
  const tone=recipe.accent;
@@ -583,14 +581,14 @@ function titles(g,t,voices){
  const text=v.text;
  const lines=[];
  const family='"Microsoft YaHei UI","Microsoft YaHei",sans-serif';
- const font='500 33px '+family;
+ const font='500 '+Math.min(33,Math.max(24,Math.floor(1430/Math.max(1,Array.from(text).length))))+'px '+family;
  g.font=font;
- if(g.measureText(text).width<=w+15)lines.push(text);
- else{
-   let n=Math.min(Math.round(text.length*.54),13);
-   for(let l=Math.min(13,text.length-2);l>=Math.max(3,text.length-14);l--)if(/[,，。？、…！]/.test(text[l-1])){n=l;break}
-   if(/[,，。？、…！]/.test(text[n]))n++;lines.push(text.slice(0,n),text.slice(n));
+ let line='';
+ for(const char of Array.from(text)){
+  if(line&&g.measureText(line+char).width>w+12&&lines.length<2){lines.push(line);line=''}
+  line+=char;
  }
+ lines.push(line);
  g.lineCap=g.lineJoin='round';
  g.shadowColor='#010619dc';g.shadowBlur=5;g.shadowOffsetY=1;
  g.fillStyle=g.strokeStyle='#fff';g.lineWidth=2.65;
@@ -614,20 +612,22 @@ function titles(g,t,voices){
  g.restore();
 }
 function finish(g,t,c,voices){
- if(S||B)living(g,t);else scenery(g,t,c);
- motifAction(g,t,c);
- titles(g,t,voices);
+ if(density>0){
+  if(S||B)living(g,t);else scenery(g,t,c);
+  motifAction(g,t,c);
+ }
+ titles(g,t/rate,voices);
 }
 function rain(g,t,live){
  g.lineCap='round';
- for(let i=0;i<130;i++){
+ for(let i=0;i<130*density;i++){
   const z=.25+rand(227+i),y=fract(rand(2+i)+t*(.50+z*.57))*(H+160)-100;
   let x=rand(533+i)*(W+200)-.12*y;
   g.strokeStyle=t>4.34?'#e7f8ff':'#80afce';g.lineWidth=(i%7===0?1.7:1.12)*z;
   g.globalAlpha=live*(.17+.35*z)*(.34+.66*curve(170,420,abs(x-spec.pivot[0])));
   g.beginPath();g.moveTo(x,y);g.lineTo(x-5*z,y+43*z);g.stroke();
  }
- for(let i=0;i<17;i++){
+ for(let i=0;i<17*density;i++){
   let u=fract(t*(.64+.42*rand(853+i))+.38*i);
   let x=rand(703+i)*W,y=H*(.83+.16*rand(314+i));
   g.strokeStyle='#ceefff';g.lineWidth=1.7;g.globalAlpha=live*.7*(1-u)**2;
@@ -722,7 +722,7 @@ function scenery(g,t,c){
  atmosphere(g,t,c,live);
  if(D==='rain'){rain(g,t,live);g.restore();return}
  if(D==='train'||D==='ink'){g.restore();return}
- const count=populations[D]||40;
+ const count=Math.round((populations[D]||40)*density);
  const rising=D==='fireflies'||D==='lantern'||D==='butterfly'||D==='shutter';
  for(let i=0;i<count;i++){
    const a=rand(i+75),b=rand(i+120),d=rand(i+256),z=.28+1.11*d;
@@ -843,8 +843,8 @@ function canvasFallback(plate){
 }
 const render=createGlass(photo,mask);
 const out=cv(),g=ctx(out);g.imageSmoothingQuality='high';
-function draw(t){
- const cam=camera(t);
+function draw(time){
+ const t=time*rate,cam=camera(t);
  if(t<4.48)trace(t,cam);
  g.drawImage(render(t,cam),0,0);finish(g,t,cam,voices);
 }

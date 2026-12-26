@@ -16,7 +16,7 @@ function bindLink(link,url){
  if(url)link.href=url;else link.removeAttribute('href');
 }
 
-export function mountVoices({decode,getTakes,onChange,stop,busy}){
+export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
  const box=$('voicePicker');
  box.innerHTML=
   '<div class="v-columns">'+
@@ -68,6 +68,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy}){
   stopPreview();if(active)return;
   stop();
   const file=getTakes()[i]?.file;
+  if(getTakes()[i]?.sample){onSample(i);return}
   const url=file?(previewURL=URL.createObjectURL(file)):chosen[i]?.url;
   if(!url)return;
   const clip=preview=new Audio();
@@ -118,7 +119,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy}){
  }
  function options(){
   const lib=library(),local=bank(),download=$('voiceDownload');
-  role.replaceChildren(new Option('选择角色',''));
+  role.replaceChildren(new Option(getTakes().some(a=>a?.sample)&&game.value==='wuwa'?'爱弥斯 · 二月示例':'选择角色',''));
   function append(title,names){
    if(!names.length)return;
    const group=document.createElement('optgroup');group.label=title;
@@ -147,7 +148,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy}){
    const select=selectors[i],line=chosen[i],peer=chosen[1-i];
    const time=clips[1-i]?.buffer.duration||peer?.duration||0;
    const play=$('listenLine'+i),source=$('sourceLine'+i);
-   select.replaceChildren(new Option('自填字幕或录音',''));
+   select.replaceChildren(new Option(clips[i]?.sample?'二月 · 示例原声':'自填字幕或录音',''));
    for(let j=0;j<rows.length;j++){
     const item=rows[j],duration=item.duration?' · '+item.duration.toFixed(1)+'s':'';
     const label=item.text+duration+(!item.url&&!item.get?' · 仅字幕':'');
@@ -165,7 +166,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy}){
   }
  }
  function describe(){
-  if(!name){message('选角色后按模板推荐两句，也可以直接添加本地录音。');return}
+  if(!name){message(getTakes().some(a=>a?.sample)?'正在使用二月成片中的原声。选其他角色可更换台词。':'选角色后按模板推荐两句，也可以直接添加本地录音。');return}
   const local=getTakes().filter(Boolean).length;
   const count=name+' · '+rows.length+' 句';
   message(count+'　'+(local?'已配 '+local+' 段本地原声':chosen.some(line=>line?.url)?'当前仅字幕，在线原声可试听':'当前仅字幕'));
