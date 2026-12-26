@@ -1,7 +1,7 @@
 import {buildMethod,buildMethods} from './surfaces.mjs?v=anime1';
 import {demoConstruction,inferStructure,posterConstruction,matchConstruction} from './construction.mjs?v=anime1';
 import {mountCompanion} from './companion.mjs?v=anime1';
-import {mountSequence} from './short-film.mjs?v=anime1';
+import {mountSequence} from './short-film.mjs?v=anime2';
 import {mountConcept,conceptLayers} from './concept.mjs?v=anime1';
 import {mountWall} from './reels/wall.mjs?v=anime1';
 import {works} from './reels/catalog.mjs?v=anime1';
@@ -23,7 +23,8 @@ import {mountVoices} from './voices/picker.mjs?v=anime1';
 import {isolate,applySubject,cutout} from './ai/index.mjs';
 import {composition,stories} from './direction.mjs?v=anime1';
 import {mountLayers} from './layers.mjs?v=anime1';
-import {mountSources} from './sources.mjs?v=anime1';
+import {mountSources,localCoverCredit} from './sources.mjs?v=anime2';
+import {stickerSites} from './sticker-layout.mjs?v=anime2';
 import {mountComparison} from './comparison.mjs?v=anime1';
 import {allShots,prepareLayers,newLayer} from './overlays.mjs?v=anime1';
 import {mountRecipes,download,toSRT} from './recipes.mjs?v=anime1';
@@ -111,7 +112,8 @@ function stepHistory(dir){
  cueTimes=s.timing&&structuredClone(s.timing);$('audio').checked=s.enabled;$('trimSilence').checked=s.trim;
  mode='ink';setStyle(s.style);rebuild(true);draw(at||1.7);
 }
-function analyzeLayout(){
+function analyzeLayout(){return describeFrame(src,marks)}
+function describeFrame(src,marks){
  const matte=marks.matte;
  const {primary:auto,signal}=src.demo?{primary:exampleMark}:features(src.image);
  const primary=matte&&!marks.off?matte:auto;
@@ -732,6 +734,10 @@ async function add(files,credit=null){
  if(next.some(item=>!item.file.size||item.file.size>50*1024**2))throw Error('请使用 50 MB 内的有效文件。');
  if(next.reduce((s,i)=>s+i.file.size,0)>150*1024**2)throw Error('文件合计超出 150 MB，请分批添加。');
  if(credit)next[existing.length].credit=credit;
+ else await Promise.all(next.slice(existing.length).map(async item=>{
+  const saved=await localCoverCredit(item.file);
+  if(saved)item.credit=saved;
+ }));
  const saved=previousProject;
  await select(existing.length,next);
  if(saved){previousProject=null;resumeSnapshot(saved);rebuild(true);showQueue()}
@@ -1323,12 +1329,12 @@ async function quickCreate(){
    marks.layers=marks.layers.filter(l=>!l.quick||l.shots.some(id=>marks.locked.includes(id)));
    const available=allShots.filter(i=>!marks.locked.includes(i));
    const icons=stick==='many'?['feather','peach','cheer','mochi','sprout','bubble']:['feather'];
-   const left=marks.subject[0]>.5;
-   const offsets=[[14,25],[85,33],[79,74],[19,62],[39,13],[66,15]];
+   const view=src.demo?[0,0,.625,.625]:posterConstruction(src.credit)?.rect;
+   const sites=stickerSites(scene,marks,icons.length,src.demo?'cal02':route.work?.id,view);
    for(const [j,id] of icons.entries()){
     if(marks.layers.length>=20||!available.length)break;
-    const [u,y]=offsets[j];
-    marks.layers.push(newLayer('sticker_'+id,available,{quick:true,x:left?u:100-u,y,scale:j?12:16,speed:86+7*j,motion:'float'}));
+    const later=available.filter(i=>i>=2+Math.floor(j/2));
+    marks.layers.push(newLayer('sticker_'+id,later.length?later:available,{quick:true,...sites[j],speed:86+7*j,motion:'float'}));
    }
   }
   const need=sampleMode&&!takes[0]&&!takes[1]&&!takes.slice(2).some((a,i)=>hasLine(i+2));
@@ -1423,7 +1429,7 @@ function syncStoryTab(){
  for(const b of $('storyChoice').children)b.hidden=!storyGroups[storyGroup].includes(b.dataset.story);
 }
 function wireDirector(){
- sequence=mountSequence($('storyMix'),{guard,inputs:()=>queue,name:nameOf,busy:()=>processing,
+ sequence=mountSequence($('storyMix'),{guard,inputs:()=>queue,name:nameOf,busy:()=>processing,analyze:describeFrame,
   seek:at=>{jump(at);revealStage()},notify:enabled=>{
    if(!src)return;
    stop();$('batch').hidden=enabled||queue.length<2;

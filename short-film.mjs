@@ -1,16 +1,22 @@
 import {openSource} from './lib/media.mjs?v=anime1';
-import {posterConstruction,matchConstruction,makeConstruction,inferStructure} from './construction.mjs?v=anime1';
+import {posterConstruction,makeConstruction} from './construction.mjs?v=anime1';
 import {stories,renderStory} from './direction.mjs?v=anime1';
 import {depthPlanes} from './anime-camera.mjs?v=anime1';
 import {traceStill} from './trace.mjs';
-import {suggest} from './scene.mjs?v=anime1';
+import {presets} from './styles.mjs?v=anime1';
 import {cropped} from './quality.mjs?v=anime1';
 import {applySubject} from './ai/index.mjs';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{const t=clamp(x,0,1);return t*t*(3-2*t)};
 const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
 const modes={dissolve:'柔和叠化',sweep:'斜向接力',slide:'画册推移',shutter:'双叶揭幕',cut:'直接切镜'};
-const picks=['build','manga','travel','page','fan','trainride','portrait','starlight','slats','filmstrip','bloom','depth'];
+// A specific second focal point is more useful than a random second pan.
+export function chooseOpening(info){
+ const {story}=info.composition;
+ if(story==='split')return 'manga';
+ if(story==='aperture'&&info.key==='meteor')return 'starlight';
+ return story==='ink'||!stories[story]?'build':story;
+}
 const keys=Object.keys(stories).filter(k=>k!=='ink');
 // Choose boundaries in ascending media time. Never ripple a manually placed
 // subtitle or silently retime audio to make a shot fit a beat.
@@ -56,6 +62,7 @@ function makeShot(image,row,width,height){
  const w=Math.min(1440,width),h=Math.round(w*height/width);
  const low=plate(image,w,h);
  const {photo,rect,map}=low,marks=row.points,key=row.story;
+ const palette=presets[row.style]||presets.spring,[paper,inkTone,accent]=palette.direction[7];
  const source=width>w?plate(image,width,height).photo:photo;
  const f=map(marks.ink),m=map(marks.subject),b=map(marks.bridge),d=map(marks.secondary);
  let drawInk,planes;
@@ -63,7 +70,7 @@ function makeShot(image,row,width,height){
   const [art,mask]=traceStill(photo,{start:[f[0]/w,f[1]/h]});
   if(marks.matte&&!marks.off)applySubject({mask,rect},marks.matte);
   if(key==='build')drawInk=makeConstruction({photo,mask,art,source,focus:f,bridge:b,frame:m,radius:w*.066,
-   inkTone:'#443045',paper:'#fff8ef',accent:'#c27e83',id:'spring',route:marks.route,segmented:!!marks.matte&&!marks.off,formation:marks.formation,motif:marks.motif});
+   inkTone,paper,accent,id:palette.base||row.style,route:marks.route,segmented:!!marks.matte&&!marks.off,formation:marks.formation,motif:marks.motif});
   if(key==='depth')planes=depthPlanes(photo,mask,source)
  }
  const detail={source,x:0,y:0,w,h};
@@ -71,13 +78,13 @@ function makeShot(image,row,width,height){
   const t=clamp((time-row.from)/row.duration,0,1)*6.94;
   g.save();g.scale(env.W/w,env.H/h);
   if(drawInk)drawInk(g,t);
-  else renderStory(g,photo,t,null,key,m,f,d,115,env.accent,detail,{...env,planes,time});
+  else renderStory(g,photo,t,null,key,m,f,d,115,accent,detail,{...env,accent,planes,time});
   g.restore();
  }
  return {paint,dispose(){planes?.release();source.width=photo.width=1;drawInk=planes=null}}
 }
 
-export function mountSequence(root,{guard,inputs,select,notify,seek,name,busy}){
+export function mountSequence(root,{guard,inputs,analyze,notify,seek,name,busy}){
  let state=null,prepared=[],schedule,queueRef=null;
  let version=0,live=null,picking=false;
  const el=(tag,label='')=>{const x=document.createElement(tag);x.textContent=label;return x};
@@ -90,7 +97,10 @@ export function mountSequence(root,{guard,inputs,select,notify,seek,name,busy}){
  function fresh(){
   const items=inputs();
   state={enabled:false,sync:'voice',method:'dissolve',seconds:2.85,
-   rows:items.map((q,index)=>({index,story:q.marks?.[q.page]?.story&&index===0&&keys.includes(q.marks[q.page].story)?q.marks[q.page].story:picks[index%picks.length],weight:1}))}
+   rows:items.map((q,index)=>{
+    const story=q.marks?.[q.page]?.story;
+    return {index,story:keys.includes(story)?story:'build',weight:1,pending:!keys.includes(story)};
+   })}
  }
  function closeShots(){
   live?.dispose();live=null;version++;
@@ -116,10 +126,16 @@ export function mountSequence(root,{guard,inputs,select,notify,seek,name,busy}){
    const c=prepared[i];
    if(c&&c.page===item.page&&c.crop===item.crops?.[item.page])continue;
    const image=await media(item),thumb=thumbnail(image,budget);
-   const target=!item.crops?.[item.page]&&(posterConstruction(item.credit)||matchConstruction(image));
-   const base=suggest(thumb);
-   const anchors=target?.points||inferStructure(thumb,{spots:[base.ink],subject:base.subject,secondary:base.subject,layout:''}).points;
-   prepared[i]={page:item.page,crop:item.crops?.[item.page],thumb,marks:{motif:target?.work?.id,ink:anchors[0],bridge:anchors[1],subject:anchors[2],secondary:anchors[2]}};
+   const info=analyze({...item,image:thumb},item.marks?.[item.page]||{});
+   const {points,labels,work}=info.route;
+   const suggested=chooseOpening(info);
+   const row=state.rows.find(r=>r.index===i);
+   if(row?.pending){
+    row.story=(!item.autoStyle&&presets[item.style]?.opening)||suggested;
+    delete row.pending;
+   }
+   prepared[i]={page:item.page,crop:item.crops?.[item.page],thumb,style:info.key,labels,suggested,
+    marks:{motif:work?.id,ink:points[0],bridge:points[1],subject:points[2],secondary:info.composition.secondary||points[2]}};
    if(c?.thumb)c.thumb.width=1;
   }
  }
@@ -153,6 +169,16 @@ export function mountSequence(root,{guard,inputs,select,notify,seek,name,busy}){
   controls.append(menu('场景之间的转场',modes,state.method,v=>{state.method=v;change()}),
    menu('换图时机',{voice:'对白起音切镜',beat:'按重音切镜',even:'按时长均分'},state.sync,v=>{state.sync=v;change()}),
    menu('镜头节奏',{'2.1':'紧凑','2.85':'自然','3.8':'舒缓'},String(state.seconds),v=>{state.seconds=+v;change()}));
+  const arrangeAll=key=>{
+   for(const row of state.rows)row.story=key||prepared[row.index].suggested;
+   render();change()
+  };
+  const actions=el('div');actions.className='scene-arrange';
+  const byImage=button('按每张图安排开场',()=>arrangeAll(null));
+  const drawAll=button('全片逐物成画',()=>arrangeAll('build'));
+  byImage.title='根据各幕主体、构图和光线，重新选择每张图的开场';
+  drawAll.title='每一幕从各自的细节起笔，按轮廓接笔，塑造主体，再铺开环境';
+  actions.append(byImage,drawAll);
   const frames=el('div');frames.className='narrative-rows';
   function move(i,step){
    const j=i+step;
@@ -167,16 +193,23 @@ export function mountSequence(root,{guard,inputs,select,notify,seek,name,busy}){
    const text=el('small',timeLabel(i));text.className='clip-time';
    jump.append(poster,text);jump.title='定位到第 '+(i+1)+' 幕';
    const title=el('b',name(item));title.title=title.textContent;
-   const motion=menu('第'+(i+1)+'幕开场',choices,row.story,v=>{row.story=v;change()});
+   const motion=menu('第'+(i+1)+'幕开场',choices,row.story,v=>{row.story=v;render();change()});
    const length=menu('第'+(i+1)+'幕占比',{'1':'标准','.7':'短','1.5':'长'},row.weight===.7?'.7':String(row.weight),v=>{row.weight=+v;change()});
    const left=button('←',()=>move(i,-1)),right=button('→',()=>move(i,1));
    left.disabled=!i;right.disabled=i===count-1;
    left.setAttribute('aria-label','第'+(i+1)+'幕提前');right.setAttribute('aria-label','第'+(i+1)+'幕后移');
-   const ends=el('div');ends.append(left,length,right);e.append(jump,title,motion,ends);frames.append(e)
+   const ends=el('div');ends.append(left,length,right);e.append(jump,title,motion,ends);
+   const data=prepared[row.index];
+   if(row.story==='build'&&data){
+    const hand=item.marks?.[item.page]?.manual;
+    const path=el('p',hand?'沿用自选起笔和接笔位置':data.labels.join(' → '));
+    path.className='hint';e.append(path);
+   }
+   frames.append(e)
   }
-  const hint=el('p','每幕可独立选开场和占比。共用当前图的氛围、贴纸、字幕与声音。配音较长时会延长画面，点击缩略图可跳转。');
+  const hint=el('p','每幕单独分析构图、光色与起笔，再共用当前图的贴纸、字幕和声音。点击缩略图可跳转，换开场保留顺序和时长。');
   hint.className='hint';
-  root.append(controls,frames,hint)
+  root.append(actions,controls,frames,hint)
  }
  function timeLabel(i){
   const r=schedule?.parts[i];
@@ -186,11 +219,13 @@ export function mountSequence(root,{guard,inputs,select,notify,seek,name,busy}){
   if(!state?.enabled)return null;
   const order=state.rows.map(row=>{
    const item=inputs()[row.index],data=prepared[row.index];
-   return {...row,points:{...data.marks,...item.marks?.[item.page]}}
+   const points={...data.marks,...item.marks?.[item.page]};
+   if(Math.hypot(points.ink[0]-data.marks.ink[0],points.ink[1]-data.marks.ink[1])>.002)points.motif=null;
+   return {...row,style:item.autoStyle?data.style:item.style,points}
   });
   const next=arrange(order,plan,state.sync,state.seconds);
-  const key=JSON.stringify([next.cuts,order.map(r=>[r.story,r.points.ink,r.points.subject,r.points.bridge,r.points.secondary,r.points.off,r.points.route,r.points.formation])]);
-  if(key!==schedule?.key)closeShots();
+  const key=JSON.stringify([next.cuts,order.map(r=>[r.story,r.style,r.points.motif,r.points.ink,r.points.subject,r.points.bridge,r.points.secondary,r.points.off,r.points.route,r.points.formation])]);
+  if(key!==schedule?.key||order.some((r,i)=>r.points.matte!==schedule?.parts[i]?.points.matte))closeShots();
   schedule={...next,key};
   plan.end=schedule.end;
   root.querySelectorAll('.clip-time').forEach((e,i)=>{e.textContent=timeLabel(i)});

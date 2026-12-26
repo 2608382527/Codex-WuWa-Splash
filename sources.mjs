@@ -1,4 +1,5 @@
 import {works} from './reels/catalog.mjs?v=anime1';
+import {savedPoster} from './reels/saved-posters.mjs?v=anime2';
 import {guides} from './art/guides/links.mjs?v=anime1';
 import {presets} from './styles.mjs?v=anime1';
 
@@ -15,6 +16,10 @@ const covers=works.map(work=>({
   credit:{title:work.title,author:'《鸣潮》',source:'潮绘 · 公开成片封面',
     url:'https://github.com/2608382527/Codex-WuWa-Splash',license:'成片展示，原画与角色权利归原权利方'}
 }));
+export async function localCoverCredit(file){
+  const id=await savedPoster(file);
+  return id?covers.find(c=>c.work.id===id)?.credit:null;
+}
 const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·：:！!？?。~，,、]/g,'');
 const terms=new Map([...covers,...guides].map(item=>{
   const {work:w,credit:c,series}=item;

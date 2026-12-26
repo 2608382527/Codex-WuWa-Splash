@@ -10,7 +10,16 @@ import {effects} from '../overlays.mjs';
 import {designWords} from '../concept.mjs';
 import {validateRecipe,toSRT} from '../recipes.mjs';
 import {buildMethod,buildMethods,surfaceMap,paintOrder} from '../surfaces.mjs';
-import {arrange} from '../short-film.mjs';
+import {arrange,chooseOpening} from '../short-film.mjs';
+
+test('each picture determines its own opening independently of queue position',()=>{
+ const pick=(story,key)=>chooseOpening({composition:{story},key});
+ assert.equal(pick('aperture','meteor'),'starlight');
+ assert.equal(pick('aperture','shutter'),'aperture');
+ assert.equal(pick('split','spring'),'manga');
+ assert.equal(pick('travel','maple'),'travel');
+ for(const k of ['build','ink','unknown'])assert.equal(pick(k,'rain'),'build');
+});
 import {planDialogue} from '../timeline.mjs';
 import {exportProfile} from '../resolution.mjs';
 
