@@ -336,3 +336,57 @@ body:has(#manual[open]){overflow:hidden}
 }
 #drop[data-aim="ink"]:has(#pin:not([hidden])):is(:active,:focus-visible)::before,
 .desk:has(#radius:active) #drop:has(#pin:not([hidden]))::before{opacity:1}
+
+/* Public film shelf. The editor and the gallery never share a canvas or audio source. */
+.workspace[data-showcase="true"] .formats{display:none}
+#cinema{background:white;border-radius:var(--corner);box-shadow:0 3px 15px #23484308;overflow:hidden;border:1px solid var(--line)}
+#filmBox{position:relative;aspect-ratio:16/9;background:#e6eeeb}
+#showreel,#listen,#still{display:block;width:100%;height:100%;object-fit:contain}
+#showreel{background:#101e1f}
+#listen{cursor:pointer;position:absolute;inset:0;overflow:hidden;border-radius:0}
+#listen:focus-visible{outline-offset:-4px}
+#listen span{
+ position:absolute;top:4.7%;right:3%;display:flex;align-items:center;gap:6px;
+ padding:10px 16px;border:1px solid #ffffff80;border-radius:30px;
+ color:white;background:#0d302fca;box-shadow:0 2px 13px #13353229;
+ font-size:14px;letter-spacing:.035em;font-weight:600;transition:background .16s
+}
+#listen:hover span{background:#0a635b}
+#listen span svg{width:17px;height:17px}
+#filmBox[data-drag="true"] .release{opacity:1}
+.filmline,.sound{display:flex;align-items:center}
+.filmline{min-height:50px;gap:12px;padding:10px 17px;color:var(--muted);font-size:13px}
+.sound{color:var(--jade);font-weight:600;gap:7px}
+.sound .icon{height:17px;width:17px}
+#artist{padding-left:12px;border-left:1px solid var(--line);line-height:1.1}
+#clipTime{font-variant-numeric:tabular-nums;margin-left:auto;font-size:12px}
+#backEdit{font-weight:600;color:var(--jade)}
+#shelf{margin-top:15px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#shelf button{border:1px solid var(--line);border-radius:12px;background:white;justify-content:flex-start;text-align:left;gap:12px;padding:9px;min-width:0}
+#shelf img{width:37%;min-width:0;height:auto;aspect-ratio:1.58;object-fit:cover;border-radius:7px}
+#shelf span{min-width:0;display:grid;gap:4px}
+#shelf small{font-size:12px;color:var(--muted)}
+#shelf strong{font-size:clamp(12px,1vw,15px);font-weight:600;line-height:1.5}
+#shelf button:hover{border-color:#8cbfb6}
+#shelf button[aria-pressed="true"]{color:var(--deep);background:#edf8f4;border-color:var(--jade);box-shadow:0 0 0 1px var(--jade)}
+#shelf button[aria-pressed="true"] small{color:var(--jade)}
+#filmNotice{padding:10px 0 0;color:#9c4727;font-size:13px}
+@media(max-width:1160px){
+ #shelf button{gap:8px;padding:7px}#shelf{gap:8px}
+}
+@media(max-width:740px){
+ #shelf{gap:8px;margin-top:12px}
+ #shelf button{display:block;padding:5px 5px 7px;text-align:center}
+ #shelf span{margin-top:5px;gap:2px}
+ #shelf img{display:block;width:100%;aspect-ratio:2.15}
+ #shelf small{font-size:11px}
+ #shelf strong{font-size:12px;line-height:1.28}
+ #listen span{font-size:12px;padding:7px 11px}#listen span svg{width:14px;height:14px}
+ .filmline{font-size:12px;gap:9px;padding:9px 11px;min-height:42px}
+ #artist{padding-left:9px}
+ .workspace[data-showcase="true"] .headline h1{font-size:clamp(15px,4.55vw,22px);letter-spacing:0}
+}
+@media(max-width:460px){
+ .filmline:has(#backEdit:not([hidden])) #clipTime{display:none}
+ #backEdit{margin-left:auto}
+}

@@ -2,14 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f5">
   <meta name="description" content="将图片或 PDF 变成 Codex 启动动画。选择笔触、镜头和声音，在自己的浏览器里预览并导出视频。">
   <title>潮绘 · Codex 启动动画工坊</title>
   <link rel="icon" type="image/svg+xml" href="./art/mark.svg">
-  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./studio.css?gallery=3">
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -50,16 +50,49 @@
   </header>
   <div class="wrap desk">
     <main>
-      <section class="workspace" aria-label="画面与播放">
+      <section class="workspace" data-showcase="true" aria-label="画面与播放">
         <div class="line headline">
-          <h1 id="title">云汀归鹤</h1>
+          <h1 id="title" aria-live="polite">二月 · 向春而行的午后</h1>
           <select id="page" aria-label="PDF 页码" hidden></select>
           <div class="import-group">
             <span class="formats">PNG · JPG · WebP · SVG · PDF</span>
             <label class="import"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>导入图片<input id="images" multiple type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" aria-label="导入一张或多张图片、PDF"></label>
           </div>
         </div>
-        <div id="player">
+        <section id="gallery" aria-label="鸣潮原声开场欣赏">
+          <div id="cinema">
+            <div id="filmBox">
+              <video id="showreel" playsinline preload="none" aria-label="二月 · 向春而行的午后" hidden></video>
+              <button id="listen" aria-label="播放二月 · 向春而行的午后，带原声">
+                <img src="./reels/cal02.jpg" id="still" alt="爱弥斯在樱花树下挥手" width="1920" height="1080" fetchpriority="high">
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2.9v14.2L17 10z"/></svg>播放原声</span>
+              </button>
+              <div class="release" aria-hidden="true">松开以导入图片或 PDF</div>
+            </div>
+            <div class="filmline">
+              <span class="sound"><svg aria-hidden="true" class="icon"><use href="#i-wave"/></svg>鸣潮 · 原声成片</span>
+              <span id="artist">爱弥斯</span>
+              <span id="clipTime">10.15 秒</span>
+              <button id="backEdit" hidden>返回我的作品</button>
+            </div>
+          </div>
+          <div id="shelf" role="group" aria-label="选择一支开场">
+            <button data-reel="cal02" data-voice="爱弥斯" data-time="10.15" aria-pressed="true" aria-label="二月 · 向春而行的午后">
+              <img src="./reels/cal02-thumb.jpg" alt="" width="320" height="180">
+              <span><small>二月</small><strong>向春而行的午后</strong></span>
+            </button>
+            <button data-reel="cal11" data-voice="锁暝" data-time="9.55" aria-pressed="false" aria-label="十一月 · 共伞听秋雨">
+              <img src="./reels/cal11-thumb.jpg" alt="" width="320" height="180">
+              <span><small>十一月</small><strong>共伞听秋雨</strong></span>
+            </button>
+            <button data-reel="bubble" data-voice="达妮娅" data-time="9.67" aria-pressed="false" aria-label="达妮娅 · 泡影的梦">
+              <img src="./reels/bubble-thumb.jpg" alt="" width="320" height="180">
+              <span><small>达妮娅</small><strong>泡影的梦</strong></span>
+            </button>
+          </div>
+          <p id="filmNotice" hidden role="status"></p>
+        </section>
+        <div id="player" hidden>
           <div id="drop" aria-label="拖入图片，或点击原画选择位置" tabindex="0">
             <canvas id="stage" width="1920" height="1080">请使用支持 Canvas 的桌面浏览器。</canvas>
             <div id="pin" aria-hidden="true" data-mode="ink" hidden></div>
@@ -75,12 +108,12 @@
             <button id="screen" title="全屏预览" aria-label="全屏预览"><svg class="icon " aria-hidden="true"><use href="#i-expand"/></svg></button>
           </div>
         </div>
-        <section class="tray" aria-label="切换原画">
+        <section class="tray" hidden aria-label="切换原画">
           <div class="line tray-top">
             <h2>素材</h2>
             <span class="drop-hint">可拖入多张图片，逐张编辑</span>
             <div class="tray-actions">
-              <button id="example">载入示例</button>
+              <button id="example">欣赏鸣潮成片</button>
               <button id="remove" title="移除当前素材"><svg class="icon " aria-hidden="true"><use href="#i-trash"/></svg>移除</button>
               <button id="batch" hidden>批量生成</button>
             </div>
@@ -90,7 +123,7 @@
         <div class="cache">
           <div class="cache-info"><svg class="icon " aria-hidden="true"><use href="#i-clock"/></svg><span id="cacheInfo">未暂存</span></div>
           <div class="cache-actions">
-            <button id="store">暂存 24 小时</button>
+            <button id="store" hidden>暂存 24 小时</button>
             <button id="restore">恢复</button>
             <button id="clear" title="清空此浏览器的暂存">清空</button>
           </div>
@@ -169,7 +202,7 @@
       <p id="message" role="status" hidden></p>
       <progress id="progress" max="1" value="0" aria-label="生成进度" hidden></progress>
       <div class="buttons">
-        <button id="export" class="primary"><svg class="icon " aria-hidden="true"><use href="#i-star"/></svg><span>一键生成视频</span></button>
+        <button id="export" class="primary"><svg class="icon " aria-hidden="true"><use href="#i-star"/></svg><span>导入图片开始制作</span></button>
         <button id="cancel" class="muted" hidden>取消</button>
         <a id="save" class="primary" hidden download><svg class="icon " aria-hidden="true"><use href="#i-download"/></svg>下载成片</a>
         <button id="install" class="muted" hidden>加入本机潮绘</button>
@@ -179,6 +212,8 @@
   <dialog id="manual" aria-labelledby="manualTitle">
     <div class="line"><h2 id="manualTitle">使用指南</h2><button id="closeGuide" autofocus title="关闭" aria-label="关闭使用指南"><svg class="icon " aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="manual-body">
+      <h3>鸣潮原声开场</h3>
+      <p>选中二月、十一月或《泡影的梦》，再点封面播放有声成片。动画模板用于你导入的图片。制作中可以点「欣赏鸣潮成片」，通过「返回我的作品」继续编辑。</p>
       <h3>从原画到开场</h3>
       <ol>
         <li>导入一张或多张图片，也可以直接拖到画布。PDF 可选择页码。选择素材后，点击模板试不同风格。</li>
@@ -190,10 +225,10 @@
       <p>下载并完整解压<a href="https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">潮绘 Windows x64 便携版</a>。生成后，如果出现「加入本机潮绘」，请选中含 <code>CodexSplash.exe</code> 和 <code>Web</code> 的目录。也可以下载启动包，按包内说明导入，保留已有作品。</p>
       <p>运行 <code>PlayAll.exe</code> 预览，双击 <code>CodexSplash.exe</code> 通过潮绘启动 Codex。原来的直达入口仍可使用。</p>
       <h3>素材和隐私</h3>
-      <p>图片、录音和视频均在本机处理。需要在同一设备和浏览器继续时，可以主动暂存一份不超过 50 MB 的草稿，有效期 24 小时。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
+      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存一份不超过 50 MB 的草稿，有效期 24 小时。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
     </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用动画工坊。</noscript>
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?gallery=3"></script>
 </body>
 </html>

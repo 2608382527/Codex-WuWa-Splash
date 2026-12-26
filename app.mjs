@@ -1,7 +1,6 @@
 import {initUI} from './ui.mjs';
 import {supported,openSource,storeDraft,loadDraft,clearDraft} from './lib/media.mjs';
 import {prepare,suggest,filmFor} from './scene.mjs';
-import {example} from './sample.mjs';
 import {encode,makeBundle,installFilm} from './output.mjs';
 import {presets} from './styles.mjs';
 
@@ -9,11 +8,68 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'),p=stage.getContext('2d',{alpha:false}),drop=$('drop');
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b));
 const basename=name=>name.replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,56)||'开场';
-const nameOf=item=>item.file?basename(item.file.name)+(item.pages>1?' · '+item.page+' 页':''):'云汀归鹤';
+const nameOf=item=>item.file?basename(item.file.name)+(item.pages>1?' · '+item.page+' 页':''):'我的作品';
 const makeItem=f=>({file:f,page:1,pages:1,marks:{},style:styleKey,radius:+$('radius').value});
 let styleKey='spring',queue=[],index=0,src,scene,film,marks,activeSource=null,mode='ink';
 let photos=false,t=0,tick,playing=false,ac,voiceNode,mix,takes=[null,null],stamp=0;
 let address,product,action,refresh,changed=false,processing=false;
+// The published examples are finished movies. Only a visitor's own artwork
+// enters the renderer, saved draft or export pipeline.
+const movie=$('showreel'),gallery=$('gallery'),shelf=$('shelf');
+let reel=shelf.querySelector('[aria-pressed="true"]'),generation=0;
+function releaseMovie(){
+ ++generation;movie.pause();movie.hidden=true;$('listen').hidden=false;
+ if(movie.hasAttribute('src')){movie.removeAttribute('src');movie.load()}
+ $('filmNotice').hidden=true;
+}
+function chooseReel(card){
+ releaseMovie();reel=card;
+ const key=card.dataset.reel,title=card.getAttribute('aria-label');
+ $('still').src='./reels/'+key+'.jpg';$('still').alt=title;
+ $('title').textContent=title;$('title').title=title;
+ $('artist').textContent=card.dataset.voice;$('clipTime').textContent=card.dataset.time+' 秒';
+ $('listen').setAttribute('aria-label','播放'+title+'，带原声');
+ movie.setAttribute('aria-label',title);
+ for(const btn of shelf.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn===card));
+}
+function movieProblem(){
+ if(!movie.hasAttribute('src'))return;
+ releaseMovie();$('filmNotice').hidden=false;
+ $('filmNotice').textContent='视频未能播放，请检查网络后再点一次封面。';
+}
+async function listen(){
+ if(processing||gallery.hidden)return;
+ if(!movie.hidden){if(movie.paused)await movie.play();else movie.pause();return}
+ const id=++generation;
+ movie.src='./reels/'+reel.dataset.reel+'.mp4';movie.controls=true;
+ movie.hidden=false;$('listen').hidden=true;$('filmNotice').hidden=true;
+ try{await movie.play()}catch{if(id===generation)movieProblem()}
+}
+function showGallery(show){
+ if(show){stop();chooseReel(reel)}
+ else releaseMovie();
+ const hasArt=!!src?.file;
+ $('player').hidden=show;gallery.hidden=!show;
+ document.querySelector('.workspace').dataset.showcase=String(show);
+ document.querySelector('.tray').hidden=show;
+ $('backEdit').hidden=!hasArt;$('store').hidden=!hasArt;
+ $('export').querySelector('span').textContent=hasArt?'一键生成视频':'导入图片开始制作';
+ if(show)$('page').hidden=true;
+ else if(hasArt)showQueue();
+}
+function wireGallery(){
+ for(const btn of shelf.querySelectorAll('button'))btn.onclick=()=>chooseReel(btn);
+ $('listen').onclick=guard(listen);
+ movie.addEventListener('ended',releaseMovie);
+ movie.addEventListener('error',movieProblem);
+ $('backEdit').onclick=()=>showGallery(false);
+ $('example').onclick=()=>showGallery(true);
+ const box=$('filmBox');
+ box.ondragover=e=>{e.preventDefault();box.dataset.drag='true'};
+ box.ondragleave=()=>box.dataset.drag='false';
+ box.ondrop=guard(e=>{e.preventDefault();box.dataset.drag='false';return add(e.dataTransfer.files)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)movie.pause()});
+}
 function say(message='',error=false){
  $('message').textContent=message;$('message').hidden=!message;$('message').dataset.error=String(error);
 }
@@ -87,13 +143,14 @@ function original(){
 }
 function setStyle(key){
  if(!Object.hasOwn(presets,key))key='spring';
- styleKey=key;src.style=key;
+ styleKey=key;if(src)src.style=key;
  for(const b of $('styles').querySelectorAll('[data-style]'))b.setAttribute('aria-pressed',String(b.dataset.style===key));
 }
 function rebuild(trace=false,reset=true){
  clearTimeout(refresh);refresh=null;stop();
  if(reset)clearProduct();
  if(!src?.image)return;
+ if(!gallery.hidden)showGallery(false);
  if(trace||changed||!scene){
   scene=prepare(src.image,$('size').value,marks);changed=false;
   stage.width=scene.width;stage.height=scene.height;drop.style.aspectRatio=scene.width+'/'+scene.height;
@@ -138,7 +195,7 @@ async function play(restart=false){
  };run();
 }
 function showQueue(){
- $('title').textContent=nameOf(src);$('title').title=src.file?.name||'云汀归鹤';
+ $('title').textContent=nameOf(src);$('title').title=src.file?.name||'我的作品';
  const q=$('queue');q.replaceChildren();q.hidden=queue.length<2;
  $('batch').hidden=queue.length<2;$('remove').hidden=!src.file;
  if(queue.length>1)queue.forEach((item,i)=>{
@@ -155,13 +212,14 @@ async function select(i,items=queue,n=items[i].page,quiet=false){
  const candidate=items[i];
  try{
   if(candidate.file)fileSource=candidate===src&&activeSource?activeSource:await openSource(candidate.file);
-  const image=fileSource?await fileSource.render(n):example();
+  if(!fileSource)throw Error('请先导入图片。');
+  const image=await fileSource.render(n);
   if(activeSource!==fileSource)await activeSource?.dispose();
   if(src)delete src.image;
   queue=items;index=i;src=candidate;src.image=image;src.pages=fileSource?.count||1;src.page=n;activeSource=fileSource;
-  marks=src.marks[n]??=(src.file?suggest(image):{ink:[.543,.404],subject:[.453,.428]});
+  marks=src.marks[n]??=suggest(image);
   mode='ink';setStyle(src.style);$('radius').value=src.radius;
-  showQueue();rebuild(true,!quiet);
+  showGallery(false);rebuild(true,!quiet);
  }catch(e){
   if(fileSource&&fileSource!==activeSource)await fileSource.dispose();
   if(src)$('page').value=src.page;
@@ -174,6 +232,7 @@ async function select(i,items=queue,n=items[i].page,quiet=false){
 }
 async function add(files){
  if(processing||!files.length)return;
+ movie.pause();
  let existing=queue.filter(q=>q.file);const next=existing.concat(Array.from(files,makeItem));
  if(next.length>12)throw Error('一次最多保留 12 个文件，请先移除几张。');
  if(next.some(item=>!item.file.size||item.file.size>50*1024**2))throw Error('请使用 50 MB 内的有效文件。');
@@ -186,7 +245,10 @@ function locate(e){
  marks[mode]=coords.map((v,i)=>clamp((v-scene.rect[i])/scene.rect[i+2],.003,.997));showPin();
 }
 async function processFilm({batch=false}={}){
- if(processing)return;stop();flush();clearProduct();
+ if(processing)return;
+ if(!src){$('images').click();return}
+ if(!gallery.hidden)showGallery(false);
+ stop();flush();clearProduct();
  action=new AbortController();const signal=action.signal;toggleBusy(true);$('progress').value=0;
  const originalIndex=index,zip=$('format').value==='zip',fps=+$('fps').value;
  const total=batch?queue.length:1,base=nameOf(src),files={},list=[];
@@ -255,23 +317,30 @@ async function restore(){
   const restored=await Promise.all(d.sounds.map(f=>f?decode(f):null));
   for(const id of fields)$(id).value=d.controls[id];
   takes=restored;updateTakes();$('audio').checked=d.audio;
-  await select(d.index,d.materials);say('已恢复浏览器中的草稿。');
+  if(d.materials[d.index]?.file)await select(d.index,d.materials);
+  else {if(src)rebuild(true);say('已恢复原声和设置，请导入图片。');return}
+  say('已恢复浏览器中的草稿。');
  }finally{toggleBusy(false)}
 }
 function wire(){
  initUI();$('images').accept=supported;
  $('images').onchange=guard(e=>{const f=Array.from(e.target.files);e.target.value='';return add(f)});
- $('example').onclick=guard(()=>select(0,[makeItem(null)]));
+ wireGallery();
  $('page').onchange=guard(()=>select(index,queue,+$('page').value));
  $('remove').onclick=guard(async()=>{
   const left=queue.filter((_,i)=>i!==index);
-  await select(Math.max(0,index-1),left.length?left:[makeItem(null)]);
+  if(left.length){await select(Math.max(0,index-1),left);return}
+  stop();clearTimeout(refresh);refresh=null;clearProduct();film?.dispose?.();
+  activeSource?.dispose();activeSource=null;film=src=scene=marks=mix=null;
+  p.clearRect(0,0,stage.width,stage.height);queue=[];index=0;changed=false;
+  $('queue').replaceChildren();showGallery(true);
  });
  document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>e.preventDefault());
  drop.ondragover=e=>{e.preventDefault();drop.dataset.drag='true'};
  drop.ondragleave=()=>{drop.dataset.drag='false'};
  drop.ondrop=guard(e=>{e.preventDefault();drop.dataset.drag='false';return add(e.dataTransfer.files)});
- for(const k of ['ink','subject'])$(k).onclick=()=>{mode=k;original()};
+ for(const k of ['ink','subject'])$(k).onclick=()=>{if(!src){$('images').click();return}
+  if(!gallery.hidden)showGallery(false);mode=k;original()};
  drop.onpointerdown=e=>{
   if(!scene||processing||e.button!==0||!e.isPrimary)return;
   if(!photos){original();return}
@@ -290,11 +359,11 @@ function wire(){
   marks[mode][axis]=clamp(marks[mode][axis]+dir*(e.shiftKey?.03:.005),.003,.997);
   showPin();defer(true);
  });
- $('radius').oninput=()=>{src.radius=+$('radius').value;mode='ink';original();defer()};
+ $('radius').oninput=()=>{if(!src)return;if(!gallery.hidden)showGallery(false);src.radius=+$('radius').value;mode='ink';original();defer()};
  $('radius').onchange=guard(()=>{rebuild();draw(1.46)});
  $('original').onclick=original;$('play').onclick=guard(()=>play());$('reset').onclick=guard(()=>{stop();draw(0)});
  $('seek').oninput=guard(()=>{const time=+$('seek').value;stop();if(refresh)rebuild();draw(time)});
- for(const b of $('styles').querySelectorAll('[data-style]'))b.onclick=guard(()=>{setStyle(b.dataset.style);rebuild();draw(2.35)});
+ for(const b of $('styles').querySelectorAll('[data-style]'))b.onclick=guard(()=>{setStyle(b.dataset.style);if(!src){say("已选"+b.textContent.trim()+"，导入图片后即可制作。");return}rebuild();draw(2.35)});
  $('size').onchange=guard(()=>rebuild(true));
  for(const id of ['fps','format'])$(id).onchange=clearProduct;
  for(const id of ['audio','side'])$(id).onchange=guard(()=>rebuild());
@@ -317,15 +386,15 @@ function wire(){
  $('store').onclick=guard(store);$('restore').onclick=guard(restore);
  $('clear').onclick=guard(async()=>{await clearDraft();$('cacheInfo').textContent='未暂存';say('草稿已清空。当前画面仍可编辑。')});
  window.addEventListener('keydown',e=>{
-  if(!processing&&e.code==='Space'&&!e.target.closest('input,button,select,a,textarea,dialog')){
-   e.preventDefault();guard(()=>play())()
+  if(!processing&&e.code==='Space'&&!e.target.closest('input,button,select,a,textarea,dialog,video')){
+   e.preventDefault();guard(()=>gallery.hidden?play():listen())()
   }
  });
- window.addEventListener('pagehide',()=>{action?.abort();stop()});
+ window.addEventListener('pagehide',()=>{action?.abort();stop();releaseMovie()});
 }
 async function start(){
  wire();updateTakes();
- await select(0,[makeItem(null)]);
+ showGallery(true);
  try{if(await loadDraft())$('cacheInfo').textContent='有一份可恢复的草稿'}catch{$('cacheInfo').textContent='当前浏览器未启用存储'}
 }
 guard(start)();
