@@ -33,12 +33,13 @@ export function initUI() {
   const sync = () => {
     update();
     const subject = $('subject').getAttribute('aria-pressed') === 'true';
-    $('locationHint').textContent = subject ? '点选镜头最终要带到的人物或物件。' : '在原画上点选想先画出的细节。';
+    const secondary = $('secondary').getAttribute('aria-pressed') === 'true';
+    $('locationHint').textContent = subject ? '点选镜头最终要带到的人物或物件。' : secondary ? '点选第二个细节。双窗会按原图的左右位置排列。' : '在原画上点选开场要看到的细节。';
     const playing = $('play').getAttribute('aria-pressed') === 'true';
     $('play').title = playing ? '暂停' : '播放';
   };
   const observer = new MutationObserver(sync);
-  for (const id of ['ink', 'subject', 'play', 'pin']) {
+  for (const id of ['ink', 'subject', 'secondary', 'play', 'pin']) {
     observer.observe($(id), {attributes:true, attributeFilter:['aria-pressed','data-mode','hidden']});
   }
   observer.observe($('queue'), {childList:true});

@@ -1,3 +1,4 @@
+import {stories} from './direction.mjs?v=director3';
 import {presets} from './styles.mjs?v=studio4';
 const $=id=>document.getElementById(id);
 export const demoTitle='二月 · 向春而行的午后';
@@ -83,16 +84,18 @@ export function mountIdeas(choose){
  function generate(){
   const {spots,key}=data;
   const sequence=[...new Set([key,...(cousins[key]||['train','prism','ink']),...Object.keys(presets)])];
-  const names=['细节特写','跟随主体','广角铺陈'];
-  options=names.map((name,i)=>{
+  const variants=[...new Set([data.composition?.story||'ink','ink','travel','split','aperture'])];
+  const rotation=turn%variants.length;
+  options=[0,1,2].map(i=>{
    const k=sequence[(turn*3+i)%sequence.length];
-   const ink=spots[(turn+i)%spots.length],radius=[95,135,185][i];
+   const ink=spots[(turn+i)%spots.length],radius=turn===0&&i===0?(data.composition?.radius||95):[95,135,185][i];
    const card=document.createElement('button'),img=document.createElement('canvas'),title=document.createElement('strong'),subtitle=document.createElement('small');
    img.width=266;img.height=162;cropTo(img,data.image,ink,radius);
-   title.textContent=presets[k].name;subtitle.textContent=name;
+   title.textContent=presets[k].name;const story=variants[(rotation+i)%variants.length];subtitle.textContent=stories[story][0];
    card.append(img,title,subtitle);
    card.title=label(ink)+' · '+presets[k].description;
-   const opt={key:k,ink,radius,subject:data.primary.subject,card};
+   const secondary=(!turn&&!i&&data.composition?.secondary)||spots.find(p=>Math.abs(p[0]-ink[0])>.235)||data.composition?.secondary||data.primary.subject;
+   const opt={key:k,ink,radius,subject:data.composition?.subject||data.primary.subject,secondary,story,card};
    card.onclick=()=>choose(opt);return opt;
   });
   $('proposals').replaceChildren(...options.map(o=>o.card));
@@ -101,15 +104,15 @@ export function mountIdeas(choose){
  function update(s){
   current=s;
   const {style,ink,radius}=s;
-  for(const o of options)o.card.setAttribute('aria-pressed',String(style===o.key&&String(ink)===String(o.ink)&&o.radius===radius));
+  for(const o of options)o.card.setAttribute('aria-pressed',String(s.story===o.story&&style===o.key&&String(ink)===String(o.ink)&&o.radius===radius));
   const n=data.demo?data.spots.findIndex(p=>String(p)===String(ink)):-1;
   const origin=(n>=0&&data.primary===exampleMark?['挥手处','发梢','樱花','牵手处'][n]:null)||label(ink);
-  $('planNote').textContent=presets[style].name+' · '+origin+'起笔';
-  $('startLabel').textContent=(String(ink)===String(data.primary.ink)?'自动 · ':'自选 · ')+origin;
+  $('planNote').textContent=presets[style].name+' · '+origin+(s.story==='ink'?'起笔':'开场');
+  $('startLabel').textContent=(String(ink)===String(data.spots[0])?'自动 · ':'自选 · ')+origin;
   cropTo($('detail'),data.image,ink,radius);
  }
  $('shufflePlans').onclick=()=>{if(data){turn=(turn+1)%Object.keys(presets).length;generate()}};
- return {update,set(d,s){
+ return {update,options:()=>options,set(d,s){
   data=d;current=s;turn=0;colors=palette(d.image);
   $('swatches').replaceChildren(...colors.map(rgb=>{
    const swatch=document.createElement('i');swatch.style.background=hex(rgb);swatch.title=hex(rgb);return swatch;

@@ -3,8 +3,9 @@ import hsr from './hsr.mjs';
 import {importVoices,accepts} from './archive.mjs';
 import {usable,suggestPair} from './recommend.mjs';
 import {presets} from '../styles.mjs?v=studio4';
+import {mountLibraries,additions} from './extra.mjs';
 
-const games={wuwa,hsr},$=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);
 const parts=[0,1],labels=['第一句','第二句'];
 const icon=name=>'<svg class="icon" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const shortName=path=>String(path||'').split(/[\\/]/).pop().normalize('NFC').toLowerCase();
@@ -17,12 +18,14 @@ function bindLink(link,url){
 }
 
 export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
- const box=$('voicePicker');
+ const games={wuwa,hsr},box=$('voicePicker');
  box.innerHTML=
+  '<button type="button" id="moreVoices" aria-haspopup="dialog">'+icon('add')+'扩展语音库<span>开放录音 · 更多游戏 · 自定义</span>'+icon('chevron')+'</button>'+
   '<div class="v-columns">'+
-   '<label>游戏<select id="voiceGame"><option value="wuwa">鸣潮</option><option value="hsr">崩坏：星穹铁道</option></select></label>'+
-   '<label>角色<select id="voiceSpeaker"></select></label>'+
+   '<label>游戏 / 语音库<select id="voiceGame"><option value="wuwa">鸣潮</option><option value="hsr">崩坏：星穹铁道</option></select></label>'+
+   '<label><span id="roleTitle">角色</span><select id="voiceSpeaker"></select></label>'+
   '</div>'+
+  '<div id="voiceUsage"></div>'+
   '<div class="v-actions">'+
    '<a id="voiceDownload" target="_blank" rel="noreferrer">'+icon('download')+'<span></span></a>'+
    '<label>'+icon('import')+'导入语音包<input id="voiceImport" type="file" multiple accept="'+accepts+'" aria-label="导入 ZIP、语音或字幕索引"></label>'+
@@ -30,15 +33,17 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
   '</div>'+
   '<div id="voiceRec" hidden><span>'+icon('star')+'<span id="voiceMood"></span></span>'+
    '<button id="voiceSuggest" type="button">'+icon('reset')+'<span>换一组</span></button></div>'+
-  '<div class="v-match" id="voiceAttach" hidden><label>匹配本地录音<input id="voiceLoad" type="file" multiple accept="audio/*,.ogg,.mp3,.wav,.m4a,.aac,.flac,.opus" aria-label="匹配这两句原声"></label><span>点 ↗ 另存后，选取或拖入原文件</span></div>'+
+  '<div id="voiceFilter" hidden><input id="lineSearch" type="search" placeholder="在台词和场景标签里搜索" aria-label="筛选两句台词" maxlength="48" autocomplete="off"><output id="lineCount" aria-live="polite"></output></div>'+
+  '<div class="v-match" id="voiceAttach" hidden><label>匹配本地录音<input id="voiceLoad" type="file" multiple accept="audio/*,.ogg,.mp3,.wav,.m4a,.aac,.flac,.opus" aria-label="匹配这两句原声"></label><span>拖入有权使用的同名录音</span></div>'+
   '<p id="voiceBatchTip" class="hint" hidden>选角色后，可用「导入语音包」多选该角色的 WAV 原文件，按文件名匹配字幕。</p>'+
   '<p id="voiceStatus" class="hint" role="status" aria-live="polite"></p>'+
   '<details class="v-notes"><summary>语音来源与导入格式</summary>'+
-   '<p><a id="voiceSource" target="_blank" rel="noreferrer">查看当前来源 ↗</a>　在线台词可试听或作为字幕。成片只使用你导入的录音。请遵守来源的个人使用约定，勿二次分发语音。</p>'+
+   '<p><a id="voiceSource" target="_blank" rel="noreferrer">查看当前来源 ↗</a>　游戏的在线试听不会写进成片。录音导入和发布请遵守各自许可。</p>'+
    '<p>可直接选鸣潮 voices.zip，或选含录音和 meta.json 的文件夹。也可同时选录音和同名 TXT、CSV 表格（文件名、角色、字幕）。无字幕时按文件名填入。</p>'+
    '<p>本地包仅在本页使用。单句最多 48 字，两段录音共 16 秒。若浏览器无法播放 OGG，请改用 MP3 或 WAV。</p>'+
    '<button type="button" id="releaseVoices" hidden>移除本地包，保留已选录音</button>'+
   '</details>';
+ $('voiceIntro')?.after($('moreVoices'));
  const game=$('voiceGame'),role=$('voiceSpeaker'),mood=$('voiceMood'),status=$('voiceStatus');
  const texts=parts.map(i=>$('text'+i));
  const selectors=parts.map(i=>{
@@ -47,12 +52,31 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
   row.innerHTML='<label for="line'+i+'">'+labels[i]+'</label>'+
    '<select id="line'+i+'" aria-label="'+labels[i]+'台词与原声"></select>'+
    '<button type="button" id="listenLine'+i+'" aria-label="试听'+labels[i]+'" aria-pressed="false">'+icon('play')+'</button>'+
-   '<a id="sourceLine'+i+'" aria-label="打开'+labels[i]+'原声，另存为本地文件" title="打开原声，另存到本地" target="_blank" rel="noreferrer">↗</a>';
+   '<a id="sourceLine'+i+'" aria-label="查看'+labels[i]+'原声来源" title="查看原声来源" target="_blank" rel="noreferrer">↗</a>';
   texts[i].closest('.take').prepend(row);
   return $('line'+i);
  });
  if(!('webkitdirectory' in $('voiceFolder')))$('voiceFolder').parentElement.hidden=true;
- const banks={wuwa:new Map(),hsr:new Map()},railTables=new Map();
+ const banks={wuwa:new Map(),hsr:new Map()},railTables=new Map(),catalogs=new Map();
+ const preference='tide.enabled-voice-libraries.v1';
+ function register(id,lib){
+  if(games[id])return;
+  games[id]=lib;banks[id]=new Map();
+  game.add(new Option(lib.name,id));
+ }
+ // Save only four known identifiers. Never persist a URL, manifest, file or
+ // selection in browser preferences. Project drafts have separate consent.
+ function persist(){
+  try{
+   const enabled=Object.keys(additions).filter(id=>Object.hasOwn(games,id));
+   if(enabled.length)localStorage.setItem(preference,JSON.stringify(enabled));
+   else localStorage.removeItem(preference);
+  }catch{}
+ }
+ try{
+  const enabled=JSON.parse(localStorage.getItem(preference));
+  if(Array.isArray(enabled))for(const id of Object.keys(additions))if(enabled.includes(id))register(id,additions[id]);
+ }catch{}
  let key='spring',sceneKey='',appliedScene='',appliedStyle='',name='',rows=[],chosen=[null,null],pinned=[false,false];
  let task,wait=Promise.resolve(),preview,previewURL,backup;
  const library=()=>games[game.value],bank=()=>banks[game.value];
@@ -127,7 +151,12 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    role.append(group);
   }
   append('已导入 · 本地原声',[...local.keys()].sort((a,b)=>a.localeCompare(b,'zh-CN')));
-  append('在线台词 · 试听',lib.speakers.filter(s=>!local.has(s)));
+  const groups={open:'开放普通话 · 可用于成片',caption:'官方台词 · 仅字幕',local:'手填字幕或导入授权录音',remote:'授权录音 · 按需读取',direct:'授权录音 · 可用于成片'};
+  append(groups[lib.kind]||'在线台词 · 试听',lib.speakers.filter(s=>!local.has(s)));
+  $('roleTitle').textContent=lib.kind==='open'?'朗读主题':'角色';
+  if(lib.kind==='open')role.options[0].textContent='选择主题';
+  if(role.options.length===1)role.options[0].textContent='导入后可选';
+  role.disabled=role.options.length<=1;
   role.value=name;
   $('releaseVoices').hidden=!local.size;
   $('voiceBatchTip').hidden=game.value!=='hsr';
@@ -135,11 +164,35 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
   download.querySelector('span').textContent='下载语音包';
   download.title=lib.name+' · '+(lib.size||'ZIP');
  }
+ let searchedRows;
+ $('lineSearch').oninput=()=>render();
  function render(){
   const valid=rows.length>0;
   const clips=getTakes();
   bindLink($('voiceSource'),fromSource(library().source,name));
+  const use=$('voiceUsage'),kind=library().kind;
+  use.replaceChildren();
+  const badge=document.createElement('b'),note=document.createElement('span');
+  const [title,description]=bank().has(name)?['本地语音','录音可随成片导出，请遵守授权。']:
+   kind==='open'?['可用于成片','CC0 真实人声 · 选主题自动配两句。']:
+   kind==='direct'?['授权录音','已确认有权使用，按原链接读取。']:
+   kind==='remote'?['授权索引','选角色时按需读取两句，依来源许可导出。']:
+   kind==='caption'?['在线字幕','只读取中文台词，原声需授权导入。']:
+   kind==='local'?['自备录音','可手填字幕，或导入有权使用的纯对白。']:
+   ['在线可试听','合成配音请导入有权使用的录音。'];
+  badge.textContent=title;note.textContent=description;use.append(badge,note);
+  if(kind&&!$('voiceSource').hidden){
+   const link=$('voiceSource').cloneNode(false);link.removeAttribute('id');
+   link.textContent='来源 ↗';use.append(link);
+  }
   $('voiceRec').hidden=!valid;
+  if(searchedRows!==rows){searchedRows=rows;$('lineSearch').value=''}
+  $('voiceFilter').hidden=rows.length<6;
+  const words=$('lineSearch').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches=rows.map(row=>words.every(w=>(row.text+' '+(row.tags||'')).toLowerCase().includes(w)));
+  const found=matches.filter(Boolean).length;
+  $('lineCount').textContent=found+' / '+rows.length+' 句';
+  $('lineCount').title=found?'两句下拉列表会保留各自的当前选项':'没有匹配项，可以缩短关键词或直接填写字幕';
   $('voiceAttach').hidden=!chosen.some((line,i)=>line?.url&&!clips[i]);
   const label=presets[key]?.name||'当前模板';
   mood.textContent=label+' · '+(pinned.some(Boolean)?'已自选':'推荐');
@@ -150,6 +203,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    const play=$('listenLine'+i),source=$('sourceLine'+i);
    select.replaceChildren(new Option(clips[i]?.sample?'二月 · 示例原声':'自填字幕或录音',''));
    for(let j=0;j<rows.length;j++){
+    if(!matches[j]&&line!==rows[j])continue;
     const item=rows[j],duration=item.duration?' · '+item.duration.toFixed(1)+'s':'';
     const label=item.text+duration+(!item.url&&!item.get?' · 仅字幕':'');
     const option=new Option(label,String(j));
@@ -160,16 +214,23 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    select.value=line?String(rows.indexOf(line)):'';
    select.title=line?.text||'自填字幕或录音';
    play.disabled=!clips[i]&&!line?.url;
-   play.title=clips[i]?'试听本地录音':line?.url?'在线试听':'请先选择一段录音';
+   play.title=clips[i]?'试听已配录音':line?.url?'在线试听':'请先选择一段录音';
    bindLink(source,line?.url);
    select.parentElement.hidden=!valid&&!clips[i];
   }
  }
  function describe(){
-  if(!name){message(getTakes().some(a=>a?.sample)?'正在使用二月成片中的原声。选其他角色可更换台词。':'选角色后按模板推荐两句，也可以直接添加本地录音。');return}
+  if(!name){
+   const lib=library();
+   message(lib.kind==='local'?'可使用下方字幕和录音栏，或从文件夹导入。':
+    lib.kind==='open'?'选择主题后，按画面风格推荐朗读短句。':
+    getTakes().some(a=>a?.sample)?'正在使用二月成片中的原声。选其他角色可更换台词。':'选角色后按模板推荐两句，也可以直接添加本地录音。');
+   return;
+  }
+  if(!rows.length&&library().kind==='local'){message(name+' · 请填入台词或选择录音。');return;}
   const local=getTakes().filter(Boolean).length;
   const count=name+' · '+rows.length+' 句';
-  message(count+'　'+(local?'已配 '+local+' 段本地原声':chosen.some(line=>line?.url)?'当前仅字幕，在线原声可试听':'当前仅字幕'));
+  message(count+'　'+(local?'已配 '+local+' 段录音，可导出':chosen.some(line=>line?.url)?'当前仅字幕，在线原声可试听':'当前仅字幕'));
  }
  // Commit audio, both captions and the visible selection as one transaction.
  // A stale fetch or failed decode cannot replace a newer selection.
@@ -183,6 +244,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    const take=await decode(file);
    signal.throwIfAborted();
    item.duration=take.buffer.duration;
+   if(item.credit)take.credit={...item.credit};
    return take;
   }));
   signal.throwIfAborted();
@@ -196,8 +258,12 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    pair[1]=next[1]=null;
   }
   const switched=name!==speaker;
+  if(speaker&&list.length&&!bank().has(speaker)){
+   if(!catalogs.has(game.value))catalogs.set(game.value,new Map());
+   catalogs.get(game.value).set(speaker,list);
+  }
   name=speaker;rows=list;chosen=pair;pinned=freeze;appliedScene=sceneKey;appliedStyle=style;
-  if(switched||!$('speaker').value)$('speaker').value=speaker;
+  if(switched||!$('speaker').value)$('speaker').value=library().kind==='open'&&speaker&&!bank().has(speaker)?'旁白':speaker;
   for(const i of parts)if(!keep[i])texts[i].value=chosen[i]?.text||'';
   onChange(next);describe();
   if(tooLong)message('两句合计超过 16 秒，已保留较短的一句。可再选一段短录音。');
@@ -226,12 +292,18 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    return;
   }
   const local=bank().get(speaker);
+  if(!local&&library().kind==='local'){
+   await apply({speaker,list:[],pair:[null,null],signal});
+   return;
+  }
   message(local?'正在读取本地语音…':'正在读取'+speaker+'的台词…');
   const list=usable(local||await library().load(speaker,signal));
   signal.throwIfAborted();
   if(!list.length)throw Error('这个角色没有适合的短句，请尝试另一位角色。');
   if(!local&&game.value==='hsr')railTables.set(speaker,list);
-  return apply({speaker,list,pair:suggestPair(list,key,{sceneKey}),initial:true,signal});
+  const direct=library().kind==='direct'&&!local;
+  const pair=direct?[list[0],list[1]||null]:suggestPair(list,key,{sceneKey});
+  return apply({speaker,list,pair,freeze:[direct,direct],initial:!direct,signal});
  }
  function match(files){
   return files.map(file=>chosen.findIndex(row=>row&&shortName(row.file)===shortName(file.name)));
@@ -259,7 +331,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
    const found=await importVoices(files,{speakers:Object.values(games).flatMap(g=>g.speakers),speaker:name,signal,catalog});
    signal.throwIfAborted();
    // Recognize multi-character libraries even if the other game was selected.
-   if(found.size>1){
+   if(found.size>1&&!library().kind){
     const matches=Object.keys(games).find(k=>[...found.keys()].every(person=>games[k].speakers.includes(person)));
     if(matches&&matches!==game.value){game.value=matches;resetSelection()}
    }
@@ -296,6 +368,45 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
   }
   options();describe();render();
  }
+ // A history snapshot is only an in-memory view of a selection. It contains no
+ // callbacks or recordings. Restoring it never decodes, fetches or edits a take.
+ const rowId=row=>row?(row.file||row.text):null;
+ function snapshot(){
+  return {game:game.value,role:name,ids:chosen.map(rowId),local:bank().has(name),pinned:pinned.slice()};
+ }
+ function restore(state){
+  cancel();
+  game.value=Object.hasOwn(games,state?.game)?state.game:'wuwa';
+  const roleName=typeof state?.role==='string'?state.role:'';
+  const local=bank().get(roleName);
+  const known=roleName && (state?.local ? !!local : !local&&library().speakers.includes(roleName));
+  name=known?roleName:'';
+  rows=!name?[]:local?usable(local):(catalogs.get(game.value)?.get(name)||[]);
+  chosen=parts.map(i=>rows.find(r=>rowId(r)===state?.ids?.[i])||null);
+  pinned=parts.map(i=>!chosen[i]||!!state?.pinned?.[i]);
+  appliedScene=sceneKey;appliedStyle=key;
+  options();render();describe();
+ }
+ mountLibraries({
+  button:$('moreVoices'),games,accepts,pause:()=>{stopPreview();stop()},
+  use(id,lib,files,select){
+   cancel();
+   register(id,lib);persist();
+   if(game.value!==id){game.value=id;manual();}
+   if(!$('audio').checked)$('audio').click();
+   if(files?.length)ingest(files);
+   else if(select){role.value=select;run(signal=>choose(select,signal));}
+   else role.focus({preventScroll:true});
+  },
+  remove(id){
+   cancel();
+   const current=game.value===id;
+   if(current)game.value='wuwa';
+   delete games[id];delete banks[id];catalogs.delete(id);persist();
+   Array.from(game.options).find(o=>o.value===id)?.remove();
+   if(current)manual();
+  }
+ });
  game.onchange=()=>{cancel();resetSelection()};
  role.onchange=()=>run(signal=>choose(role.value,signal));
  $('releaseVoices').onclick=()=>{
@@ -338,7 +449,7 @@ export function mountVoices({decode,getTakes,onChange,stop,busy,onSample}){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview()});
  options();render();describe();
  return {
-  manual,stop:stopPreview,
+  manual,snapshot,restore,stop:stopPreview,
   async ready(){while(task)await wait},
   setScene(observed){sceneKey=Object.hasOwn(presets,observed)?observed:''},
   setStyle(style){

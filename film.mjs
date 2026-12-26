@@ -1,7 +1,8 @@
 // 潮绘 · 一镜一事 | Directed editions. User-supplied plates remain in the local archive.
 // Camera keys use the original 1920-wide painting coordinate system.
-export function createFilm(id,recipe,photo,art,mask,voices) {
-'use strict';
+import {beatClock,renderStory} from './direction.mjs?v=director3';
+import {compositor} from './overlays.mjs?v=director3';
+export function createFilm(id,recipe,photo,art,mask,voices,direct={}) {
 const density=recipe.density??1,rate=recipe.rate||1;
 const m=recipe.motion,D=recipe.direction.slice();
 if(recipe.custom){
@@ -22,7 +23,7 @@ const spec={speak:m.penEnd,end:recipe.frames/60,gap:recipe.gap,meter:recipe.acce
  focus:[ax,ay],pivot:frame,point:[ax,ay],radius:rx,front:m.front,drift:m.drift,accent,secondary:m.colors[1],ink:inkTone,paper};
 const cv=(w=W,h=H)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),
  ctx=(c,cpu=false)=>c.getContext('2d',{willReadFrequently:cpu});
-spec.end=Math.max(8.04,...voices.map(v=>v.start+v.seconds+.91));
+spec.end=direct.end||Math.max(8.04,...voices.map(v=>v.start+v.seconds+.91));
 const peaks=style==='PV';
 const pace=peaks?.85:style==='手绘'?1:1.07;
 const keys=[
@@ -31,7 +32,7 @@ const keys=[
  [t2,look[0],look[1],1/z2],
  [t3-.53,frame[0],frame[1],.877],
  [t3+.51,960+(frame[0]-960)*.063,H/2+(frame[1]-H/2)*.064,.986],
- [Math.min(t3+2,spec.end-.32),960,H/2,1]
+ [Math.min(t3+2,8.04*rate-.32),960,H/2,1]
 ];
 // PCHIP on the optical centre and field width keeps the camera's speed continuous, with no rebound.
 function camera(t){
@@ -566,57 +567,59 @@ function motifAction(g,t,c){
  g.restore();
 }
 function titles(g,t,voices){
- if(t<spec.speak/rate-.43)return;
- const right=recipe.side==='right',w=452,x=right?W-94-w:94,y=H-68;
- const silent=!voices.length;
- const v=voices.length>1&&t>=voices[1].start-.075?voices[1]:voices[0]||{start:0,seconds:0,text:''},at=v.start;
+ const right=recipe.side==='right',w=452,x=right?W-94-w:94;
+ const pr=clamp(t/(spec.end-.32)),tone=recipe.accent;
  const show=curve(spec.speak/rate-.42,spec.speak/rate+.06,t);
- const opacity=win(at-.061,at+.11,at+v.seconds-.011,at+v.seconds+.159,t);
- const pr=clamp(t/(spec.end-.32));
- const tone=recipe.accent;
- g.save();
- g.globalAlpha=show;g.translate(right?W-104:104,H-59);
- g.scale(1,.61);mist(g,0,-32,861,'#080c20ec','#11162c00');
- g.scale(1,1/.61);g.translate(right?-w+10:-10,-9);
- const text=v.text;
- const lines=[];
- const family='"Microsoft YaHei UI","Microsoft YaHei",sans-serif';
- const font='500 '+Math.min(33,Math.max(24,Math.floor(1430/Math.max(1,Array.from(text).length))))+'px '+family;
- g.font=font;
- let line='';
- for(const char of Array.from(text)){
-  if(line&&g.measureText(line+char).width>w+12&&lines.length<2){lines.push(line);line=''}
-  line+=char;
- }
- lines.push(line);
- g.lineCap=g.lineJoin='round';
- g.shadowColor='#010619dc';g.shadowBlur=5;g.shadowOffsetY=1;
- g.fillStyle=g.strokeStyle='#fff';g.lineWidth=2.65;
+ // Captions live on the media clock. Neither the camera nor the pen delays them.
+ const lines=voices.map(v=>({...v,alpha:win(v.start-.017,v.start+Math.min(.085,v.seconds*.25),v.start+v.seconds-.01,v.start+v.seconds+.09,t)}))
+   .filter(v=>v.alpha>.001&&(v.text||v.by)).sort((a,b)=>a.start-b.start);
+ if(!show&&!lines.length)return;
+ g.save();g.translate(x,H-68);
+ g.save();g.scale(1,.61);g.globalAlpha=Math.max(show,...lines.map(v=>v.alpha));
+ mist(g,right?w:0,-42,903,'#080c20e5','#11162c00');g.restore();
+ g.lineCap=g.lineJoin='round';g.shadowColor='#010619dc';g.shadowBlur=5;g.shadowOffsetY=1;
+ g.save();g.globalAlpha=show;g.fillStyle=g.strokeStyle='#fff';g.lineWidth=2.65;
  g.save();g.translate(0,-51);g.scale(1.13,1.13);g.stroke(logo);g.restore();
  g.font='600 38px "Segoe UI",Arial';g.fillText('Codex',52,-20);
  g.font='500 23px Consolas,monospace';g.textAlign='right';g.fillText(Math.floor(pr*100)+'%',w,-20);
  g.textAlign='left';g.shadowBlur=0;g.shadowOffsetY=0;g.lineWidth=4.1;
  g.strokeStyle='#ffffff62';g.beginPath();g.moveTo(1,0);g.lineTo(w,0);g.stroke();
- let bright=g.createLinearGradient(0,0,w,0);bright.addColorStop(0,tone);bright.addColorStop(1,'white');
+ const bright=g.createLinearGradient(0,0,w,0);bright.addColorStop(0,tone);bright.addColorStop(1,'white');
  g.strokeStyle=bright;g.beginPath();g.moveTo(1,0);g.lineTo(w*pr,0);g.stroke();flash(g,w*pr,0,10,.78,tone);
- if(!silent&&opacity>0&&(v.by||v.text)){
-    g.globalAlpha=show*opacity;g.translate(0,4*(1-opacity));
-    g.shadowColor='#080b18ec';g.shadowBlur=6;g.shadowOffsetY=1;
-    const yy=-93-(lines.length-1)*44;
-    g.font='600 24px '+family;g.fillStyle=tone;g.fillText(v.by,0,yy-51);
-    let len=g.measureText(v.by).width;
-    g.fillStyle=tone+'c0';if(len)g.fillRect(len+16,yy-61,41,1.5);
-    g.fillStyle='#fff';g.strokeStyle='#0d112560';g.lineWidth=1.8;g.font=font;
-    lines.forEach((s,i)=>{g.strokeText(s,0,yy+44*i,w+16);g.fillText(s,0,yy+44*i,w+16)});
+ g.restore();
+ let bottom=-94;
+ for(const v of lines){
+  const family='"Microsoft YaHei UI","Microsoft YaHei",sans-serif';
+  const font='500 '+Math.min(33,Math.max(24,Math.floor(1430/Math.max(1,Array.from(v.text).length))))+'px '+family;
+  g.save();g.font=font;
+  const wrapped=[];let line='';
+  for(const char of v.text){
+   if(line&&g.measureText(line+char).width>w+12&&wrapped.length<2){wrapped.push(line);line=''}
+   line+=char;
+  }
+  if(line)wrapped.push(line);
+  const yy=bottom-44*(wrapped.length-1);
+  g.globalAlpha=v.alpha;g.translate(0,5*(1-v.alpha));
+  g.shadowColor='#080b18f0';g.shadowBlur=7;g.shadowOffsetY=1;
+  if(v.by){
+   g.font='600 24px '+family;g.fillStyle=tone;g.strokeStyle='#10182896';g.lineWidth=2;
+   g.strokeText(v.by,0,yy-43);g.fillText(v.by,0,yy-43);
+   const len=g.measureText(v.by).width;
+   g.fillStyle=tone+'c0';g.fillRect(len+16,yy-51,41,1.5);
+  }
+  g.fillStyle='#fff';g.strokeStyle='#0d112597';g.lineWidth=2;g.font=font;
+  wrapped.forEach((s,i)=>{g.strokeText(s,0,yy+44*i,w+16);g.fillText(s,0,yy+44*i,w+16)});
+  g.restore();bottom=yy-(v.by?99:60);
  }
  g.restore();
 }
-function finish(g,t,c,voices){
+function finish(g,t,c,time){
  if(density>0){
   if(S||B)living(g,t);else scenery(g,t,c);
-  motifAction(g,t,c);
+  if(story==='ink')motifAction(g,t,c);
  }
- titles(g,t/rate,voices);
+ overlay(g,time,c);
+ titles(g,time,voices);
 }
 function rain(g,t,live){
  g.lineCap='round';
@@ -777,7 +780,8 @@ function scenery(g,t,c){
  }
  g.restore();
 }
-buildInk(art);
+const story=direct.story||'ink';
+if(story==='ink')buildInk(art);
 // On software-only devices build one small timing map for the shot, then animate
 // its alpha. The actual painting and all foreground motifs stay at full resolution.
 function canvasFallback(plate){
@@ -841,12 +845,23 @@ function canvasFallback(plate){
   l.restore();p.drawImage(layer,0,0);return screen;
  };paint.dispose=()=>{};return paint;
 }
-const render=createGlass(photo,mask);
+const render=story==='ink'?createGlass(photo,mask):null;
 const out=cv(),g=ctx(out);g.imageSmoothingQuality='high';
-function draw(time){
- const t=time*rate,cam=camera(t);
- if(t<4.48)trace(t,cam);
- g.drawImage(render(t,cam),0,0);finish(g,t,cam,voices);
+let overlay,mapClock;
+function configure(lines,settings){
+ direct=settings;voices=lines;spec.end=direct.end||spec.end;
+ overlay=compositor(mask,W,H,{...direct,end:spec.end,penEnd:spec.speak/rate});
+ mapClock=beatClock(direct.rhythm,rate,spec.speak);
 }
-return {out,draw,spec,W,H,dispose:render.dispose};
+configure(voices,direct);
+function draw(time){
+ const t=mapClock(time);
+ let cam=camera(t);
+ if(render){
+  if(t<4.48)trace(t,cam);
+  g.drawImage(render(t,cam),0,0);
+ }else cam=renderStory(g,photo,t,cam,story,frame,spec.focus,direct.secondary||look,rx,accent);
+ finish(g,t,cam,time);
+}
+return {out,draw,spec,W,H,configure,dispose(){render?.dispose();out.width=out.height=1}};
 }

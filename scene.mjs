@@ -1,4 +1,4 @@
-import {createFilm} from './film.mjs?v=atelier1';
+import {createFilm} from './film.mjs?v=director3';
 import {traceStill} from './trace.mjs';
 import {presets} from './styles.mjs?v=studio4';
 const cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -73,7 +73,7 @@ export function prepare(src,dimensions,points){
  }
  return {width,height,w,h,photo,rect,ink,subject,art,mask};
 }
-export function filmFor(scene,style,radius,side,dialogue,tints,rate=1,density=1){
+export function filmFor(scene,style,radius,side,dialogue,tints,rate=1,density=1,direct={}){
  const {photo,art,mask,w,h,ink,subject}=scene;
  const recipe=structuredClone(presets[style]);
  if(tints){
@@ -84,5 +84,5 @@ export function filmFor(scene,style,radius,side,dialogue,tints,rate=1,density=1)
  recipe.motion.detail=[ink[0]*w,ink[1]*h];
  recipe.motion.radius=radius;
  recipe.motion.zoom=clamp(520/radius*(style==='wisteria'?1.14:style==='meteor'?.9:1),2.55,8.6);
- return createFilm(style,recipe,photo,art,mask,dialogue);
+ return createFilm(style,recipe,photo,art,mask,dialogue,direct);
 }

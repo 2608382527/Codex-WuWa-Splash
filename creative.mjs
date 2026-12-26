@@ -13,7 +13,11 @@ export function templateStrip(onSelect){
   for(const b of $('categories').children)b.setAttribute('aria-pressed',b.textContent===group);
   const buttons=list().map(key=>{
    const b=sample.cloneNode(true),p=presets[key];b.dataset.style=key;
-   b.title=p.description;b.querySelector('img').src='./art/'+key+'.svg';
+   b.title=p.description;
+   const icon=b.querySelector('img');
+   icon.onerror=()=>{icon.hidden=true;b.classList.add('missing-thumb')};
+   icon.onload=()=>{icon.hidden=false;b.classList.remove('missing-thumb')};
+   icon.src='./art/'+key+'.svg';
    b.querySelector('span').textContent=p.name;b.setAttribute('aria-pressed',active===key);
    b.onclick=()=>onSelect(key);return b;
   });
@@ -29,6 +33,7 @@ export function templateStrip(onSelect){
   try{localStorage.setItem(pref,JSON.stringify(stars))}catch{}
   render();
  };
+ window.addEventListener('online',()=>{if($('styles').querySelector('.missing-thumb'))render()});
  render();
  return key=>{
   active=key;

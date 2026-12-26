@@ -38,7 +38,12 @@ export async function encode({canvas, draw, framesPerSecond, duration, audio, si
 }
 
 // The v1.2 player only looks up these names for extra ordinary films.
-// No executable, file path from the visitor or external URL goes into a ZIP entry.
+// The manifest and credit sheet may cite source URLs. Archive paths are fixed
+// and no source files, scripts, or executable content are bundled.
+export function creditText(rows){
+ return rows.map(c=>[c.title,c.author,c.source,c.license,c.url,c.notice].filter(Boolean)
+  .join('\n')).join('\n\n').replace(/\r?\n/g,'\r\n');
+}
 const slots=['dawn','summer','twins','fantasy','camera','map','letter','bubble'];
 const release='https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0';
 export async function makeBundle(blob,metadata){
@@ -56,7 +61,9 @@ export async function makeBundle(blob,metadata){
   '也可以将 ZIP 和启动器所在目录交给 Codex，让它检查空位后复制，保留原作及直达入口。',
   '本包不含原始图片、声音源文件、脚本、启动器或游戏资源。声音和字幕如已启用，已合入视频。'
  ].join('\r\n');
- return new Blob([zipSync({'Web/shows/dawn.mp4':bytes,'manifest.json':strToU8(JSON.stringify(manifest,null,2)),'README.txt':strToU8('\ufeff'+note)},{level:0})],{type:'application/zip'});
+ const files={'Web/shows/dawn.mp4':bytes,'manifest.json':strToU8(JSON.stringify(manifest,null,2)),'README.txt':strToU8('\ufeff'+note)};
+ if(metadata.credits?.length)files['素材出处.txt']=strToU8('\ufeff'+creditText(metadata.credits));
+ return new Blob([zipSync(files,{level:0})],{type:'application/zip'});
 }
 async function lookup(dir,path){
  try{

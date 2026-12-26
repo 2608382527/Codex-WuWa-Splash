@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://act-api-takumi-static.mihoyo.com; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data: https://raw.githubusercontent.com https://api.github.com https://act-upload.mihoyo.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://act-api-takumi-static.mihoyo.com https://api.openverse.org https://live.staticflickr.com https://collectionapi.metmuseum.org https://images2.metmuseum.org https://upload.wikimedia.org https://thumb.wikimedia.org https://commons.wikimedia.org https://api.tatoeba.org; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data: https://raw.githubusercontent.com https://api.github.com https://act-upload.mihoyo.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f5">
@@ -10,13 +10,15 @@
   <title>潮绘 · Codex 启动动画工坊</title>
   <link rel="icon" type="image/svg+xml" href="./art/mark.svg">
   <link rel="stylesheet" href="./studio.css?v=studio4">
-  <link rel="stylesheet" href="./voices/voices.css?v=studio4">
+  <link rel="stylesheet" href="./voices/voices.css?v=director3">
   <link rel="stylesheet" href="./workbench.css?v=studio4">
-  <link rel="stylesheet" href="./storyboard.css?v=atelier1">
-  <link rel="stylesheet" href="./timeline.css?v=atelier1">
+  <link rel="stylesheet" href="./storyboard.css?v=director3">
+  <link rel="stylesheet" href="./timeline.css?v=director3">
   <link rel="stylesheet" href="./motion-preview.css?v=atelier1">
   <link rel="stylesheet" href="./recent.css?v=atelier1">
   <link rel="stylesheet" href="./atelier.css?v=atelier1">
+  <link rel="stylesheet" href="./sources.css?v=director3">
+  <link rel="stylesheet" href="./director.css?v=director3">
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -65,7 +67,7 @@
           <h1 id="title" aria-live="polite">二月 · 向春而行的午后</h1>
           <select id="page" aria-label="PDF 页码" hidden></select>
           <div class="import-group">
-            <span class="formats">图片 / PDF</span>
+            <button id="browseImages" aria-haspopup="dialog"><img width="32" height="23" alt="" src="./art/open/wave-thumb.jpg">灵感图库</button>
             <label class="import"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>导入图片<input id="images" multiple type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" aria-label="导入一张或多张图片、PDF"></label>
           </div>
         </div>
@@ -110,6 +112,7 @@
         <div id="player" hidden>
           <div id="drop" aria-label="拖入图片，或点击原画选择位置" tabindex="0">
             <canvas id="stage" width="1920" height="1080">请使用支持 Canvas 的桌面浏览器。</canvas>
+            <div id="safeGrid" aria-hidden="true" hidden><b></b><i></i></div>
             <canvas id="lens" width="240" height="240" hidden aria-hidden="true"></canvas>
             <div id="pin" aria-hidden="true" data-mode="ink" hidden></div>
             <div class="release" aria-hidden="true"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>松开以导入图片或 PDF</div>
@@ -126,7 +129,7 @@
         </div>
         <div id="timeline" hidden>
           <div class="line editbar"><span id="tip" role="status">点画面设起笔位置</span>
-            <div class="tools"><button id="undo" title="撤销镜头或模板 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="loop" aria-pressed="false" title="循环播放">循环</button></div>
+            <div class="tools"><button id="gridSwitch" aria-pressed="false" title="三分线与字幕安全区，只在编辑时显示">辅助线</button><button id="stillFrame" title="保存画面为 PNG">存帧</button><button id="undo" title="撤销编辑 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="loop" aria-pressed="false" title="循环播放">循环</button></div>
           </div>
           <div id="storyboard"></div>
           <div id="dialogueTrack"></div>
@@ -153,6 +156,15 @@
           </div>
         </div>
         <div id="recent"></div>
+        <section class="discover" aria-label="素材来源">
+          <div class="line"><h2>从图库开始</h2><button class="small-link" id="seeImages">搜索更多图片 ↗</button></div>
+          <div class="discover-grid">
+            <button data-pick="0"><img loading="lazy" alt="" src="./art/open/wave-thumb.jpg"><span>神奈川冲浪里<small>葛饰北斋</small></span></button>
+            <button data-pick="1"><img loading="lazy" alt="" src="./art/open/fuji-thumb.jpg"><span>甲州三坂水面<small>葛饰北斋</small></span></button>
+            <button data-pick="2"><img loading="lazy" alt="" src="./art/open/minobu-thumb.jpg"><span>身延川里不二<small>葛饰北斋</small></span></button>
+          </div>
+          <div class="dl-note">大都会艺术博物馆开放馆藏 · CC0　可用作底图或叠加到分镜中。</div>
+        </section>
       </section>
     </main>
     <div class="inspector">
@@ -162,13 +174,16 @@
           <div class="segments" role="group" aria-label="编辑模式"><button id="simple" aria-pressed="true">简洁</button><button id="advanced" aria-pressed="false">专业</button></div>
         </div>
         <div class="sections" role="group" aria-label="工具">
-          <button data-tab="looks" aria-pressed="true">方案</button><button data-tab="shot" aria-pressed="false">镜头</button><button data-tab="sound" aria-pressed="false">声音</button><button data-tab="output" aria-pressed="false">导出</button>
+          <button data-tab="looks" aria-pressed="true">方案</button><button data-tab="shot" aria-pressed="false">镜头</button><button data-tab="layers" aria-pressed="false">图层</button><button data-tab="sound" aria-pressed="false">声音</button><button data-tab="output" aria-pressed="false">导出</button>
         </div>
         <div class="panes">
         <section class="panel templates" id="looks">
-          <div class="line"><h2>为这张图设计</h2><button id="shufflePlans"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>换一组</button></div>
+          <div class="line"><h2>为这张图设计</h2><button id="comparePlans" class="small-link" aria-haspopup="dialog">并排对比</button><button id="shufflePlans"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>换一组</button></div>
+          <button class="composition-note" id="reviewPhoto"><span id="layoutType"></span><span id="layoutHint"></span><span aria-hidden="true">›</span></button>
           <div id="proposals" aria-label="三套镜头方案"></div>
           <div class="line ideaFoot"><span id="planNote"></span><button id="tryPlan">试看方案</button></div>
+          <div class="storyHeader line"><h3>开场方式</h3><button id="myRecipes" class="small-link" aria-haspopup="dialog">我的模板</button></div>
+          <div id="storyChoice" role="group" aria-label="开场方式"></div>
           <div id="analysis"><span id="tone"></span><button id="useTip"></button></div>
           <div class="paletteRow"><div id="swatches" aria-label="提取的画面配色"></div><label><input type="checkbox" id="matchColor" checked>让光效跟随原图</label></div>
           <div class="split"></div>
@@ -181,13 +196,18 @@
         </section>
         <section class="panel focus" id="shot" hidden>
           <div class="line"><h2>从哪里开始</h2><button id="autoPoint">恢复自动取景</button></div>
+          <div class="compose-report">
+            <div class="line"><b id="composeTitle"></b><button class="small-link" id="autoCompose">应用建议</button></div>
+            <p id="composeBody"></p><p id="composeInfo"></p>
+            <button id="inspectMore" class="small-link">分析并分离主体</button>
+          </div>
           <div class="finder"><canvas id="detail" width="300" height="180"></canvas><div><strong id="startLabel">自动取景</strong><button id="altShot">换一个起点 ↗</button></div></div>
           <button id="adjust">在画面上调整</button>
           <div class="line">
             <b>调整位置</b>
             <div class="segments" role="group" aria-label="选择要设置的位置">
               <button id="ink" aria-pressed="true"><svg class="icon " aria-hidden="true"><use href="#i-pen"/></svg>落笔点</button>
-              <button id="subject" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#i-focus"/></svg>主体</button>
+              <button id="subject" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#i-focus"/></svg>主体</button><button id="secondary" aria-pressed="false" hidden>第二机位</button>
             </div>
           </div>
           <p class="hint" id="locationHint">在原画上点选想先画出的细节。</p>
@@ -203,13 +223,14 @@
           <div id="maskActions" hidden><button id="maskView" aria-pressed="false">查看蒙版</button><button id="maskSwitch" aria-pressed="true">关闭分层</button><button id="retouchOpen">修边</button><button id="maskSave">透明 PNG ↓</button></div>
           </details>
         </section>
+        <section class="panel" id="layers" hidden></section>
         <section class="panel sound" id="sound" hidden>
           <div class="line">
             <h2>声音与字幕</h2>
             <button id="voiceHelp" aria-haspopup="dialog">语音包指南</button>
             <label class="switch"><input id="audio" type="checkbox" role="switch" aria-label="开启声音与字幕"><span></span></label>
           </div>
-          <p id="voiceIntro" class="hint">选游戏和角色，随画面风格推荐两句中文对白。</p>
+          <p id="voiceIntro" class="hint">按画面推荐两句对白。想用真人旁白，点下方扩展语音库在线搜索。</p>
           <div class="voices">
             <div id="voicePicker"></div>
             <div class="form-row">
@@ -230,7 +251,8 @@
               </div>
               <input id="text1" type="text" maxlength="48" placeholder="第二句字幕（选填）" aria-label="第二句字幕">
             </div>
-            <p class="hint">收笔后依次播放，录音合计最多 16 秒。</p>
+            <label class="trim-row"><input type="checkbox" id="trimSilence">跳过录音首尾空白 <output id="trimInfo"></output></label>
+            <p class="hint">默认在收笔后依次播放，可拖到 0 秒或叠音。原录音合计最多 16 秒，跳过空白不会改写原文件。</p>
           </div>
         </section>
         <section class="panel output" id="output" hidden>
@@ -252,6 +274,9 @@
           <p class="hint" id="formatNote">导出 H.264 视频，配音会合成到成片里。</p>
           <div class="split"></div><div class="line"><h2>成片检查</h2><button id="verify">重新检查</button></div>
           <ul id="health" aria-live="polite"></ul>
+          <div class="extraExport"><button id="savePNG">当前帧 PNG</button><button id="saveSrt">字幕 SRT</button><button id="saveCredits">素材出处</button></div>
+          <p class="dl-note" id="creditReminder" hidden>所选录音需要署名。请同时下载署名，分享成片时附上并说明修改。ZIP 已包含这份文件。</p>
+          <div id="creditList" class="dl-note"></div>
           <button id="fix" hidden>裁去检测到的黑边</button><button id="undoCrop" hidden>还原完整画面</button>
         </section>
         </div>
@@ -269,6 +294,25 @@
     </section>
     </div>
   </div>
+  <dialog id="directorCompare" aria-labelledby="compareTitle">
+    <div class="line"><h2 id="compareTitle">同图三案</h2><button id="endComparison" aria-label="关闭对比">✕</button></div>
+    <div class="compare-inner">
+      <div id="compareViews"></div><div id="compareBar"><button id="cycleViews" aria-pressed="false">同步试看</button>
+      <input type="range" id="compareStep" aria-label="同步分镜" min="0" max="11" step="1" value="3">
+      <output id="compareInfo"></output></div>
+      <p class="dl-note" id="compareHint" role="status">正在生成同一分镜的对比画面…</p>
+    </div>
+  </dialog>
+  <dialog id="recipes" aria-labelledby="recipeTitle">
+    <div class="line"><h2 id="recipeTitle">我的模板</h2><button id="closeRecipes" aria-label="关闭我的模板">✕</button></div>
+    <div class="recipe-inner">
+      <div class="recipe-edit"><input id="recipeName" type="text" maxlength="32" aria-label="模板名称" placeholder="为模板命名"><button id="saveRecipe">保存当前设计</button></div>
+      <p class="dl-note" id="recipeStatus" role="status"></p>
+      <div class="recipe-choices"><label><input id="recipeCamera" type="checkbox" checked>包含机位</label><label><input id="recipeTiming" type="checkbox">包含对白时间</label>
+      <label class="layer-file">导入 JSON<input type="file" id="loadRecipe" accept=".json,application/json"></label></div>
+      <div id="recipeList"></div>
+    </div>
+  </dialog>
   <dialog id="warning" aria-labelledby="warningTitle"><div class="line"><h2 id="warningTitle">导出前确认</h2><button id="closeWarning" aria-label="取消">✕</button></div>
     <div class="manual-body"><p id="why"></p><div class="actions"><button id="proceed">保持现状导出</button><button class="primary" id="resolve">去处理</button></div></div>
   </dialog>
@@ -278,7 +322,11 @@
       <h3>先试一次</h3>
       <p>首页使用二月公开成片的封面局部，可直接改起点、选模板、调时间和生成视频。两句原声从这支成片按需读取，约 19 MB，节省流量模式可手动载入。点击「作品展映」能看完整原片。</p>
       <p>每张图有三套构图，可换一组。点缩略图定位到分镜，点名称旁的勾选框多选，按 Shift 连选，Ctrl 或 ⌘ 追加。连播只预览选段，生成时始终保留完整视频。按住「看原图」可临时对比。点击「专业」可在镜头面板里控制速度和粒子密度。</p>
-      <p>拖动时间轴上的对白调整入场时间，方向键每次 0.05 秒，按住 Shift 为 0.25 秒。字幕和声音始终一起移动。第一个起点不会早于收笔。选择「导出」可检查画幅、对白和成片长度。</p>
+      <p>拖动任一对白，可从 0 秒开始，自由调整先后顺序。两段可叠音，字幕分行显示。展开时间轴可以微调音量、淡入淡出和字幕偏移，也可选择自动错开。跟随声音会分析停顿与音量变化，轻调相近的显色和运镜节拍，不改录音原速。</p>
+      <h3>从图库开始</h3><p>「灵感图库」里可以直接选公版作品，也可以搜索 Openverse 或大都会艺术博物馆的在线资源。支持从 GitHub 公开文件页和指定图库直链导入。载入前请核对来源页。外部图库可能限流或不允许读取图片，届时可用精选图或自己有权使用的图片。图片可以用作底图，也能作为图层。</p>
+      <h3>从设计到分镜</h3><p>「并排对比」可同步查看 3 组方案的 12 个关键画面。在「开场方式」切换描线、一镜漫游、双窗合流或光圈。分镜多选后进入「图层」叠图或加动效。锁定保护附加层，调整基础模板、机位、配音和全片参数仍会影响全片。「我的模板」可保存到浏览器或导出不含个人素材的 JSON。</p>
+      <p>叠图后在「运动」选「自定起点与终点」。切换两端，分别设置位置、宽度和旋转，再点「试看这一段」。多选不连续的镜头，每段会独立播放同一段动作。</p>
+      <p>「辅助线」在预览时显示三分线与字幕安全区。暂停时用逗号、句号逐帧查看，按「存帧」下载 PNG。可在导出面板另存 SRT 和素材出处。</p>
       <h3>本机制作</h3>
       <p>可以粘贴图片。画面阶段按钮能跳到落笔、显色、转景和片尾，空格键控制播放。用 Ctrl+Z 撤销模板、范围或镜头变更，Ctrl+Shift+Z 重做。在画布上用方向键微调，按住 Shift 加快。</p>
       <p>智能取景分析轮廓、颜色和视觉重心。可换一个落笔点，或手动点画面微调。点击 AI 分离主体会按需下载模型并在浏览器里运行。查看蒙版检查发丝和道具。点「修边」补回主体或擦除背景。结果不理想可关闭分层，随时恢复原来的效果。</p>
@@ -288,21 +336,25 @@
       <ol>
         <li>导入一张或多张图片，也可以直接拖到画布。PDF 可选择页码。选择素材后，点击模板试不同风格。</li>
         <li>打开「镜头」，点击「落笔点」，在画面上选一处细节，例如手中的纸鹤。切到「主体」，再点镜头要带到的人物。可拖动标记调整位置。</li>
-        <li>需要声音时，开启「声音与字幕」，选择游戏和角色，再选台词。在线声音用于试听。导入配对的本地文件可合成原声，单填文字会生成无声字幕。两句依次在收笔后显示。请使用你有权使用的素材。</li>
+        <li>在「声音」里选择游戏、角色和台词。游戏原声请导入获准录音。想直接用真人声音，打开「扩展语音库」，选择「开放普通话」，或点「在线搜短句」。可拖动两个片段改变时间。只填文字时会生成无声字幕。</li>
         <li>多图可分别设置镜头，批量生成会将每张选定页面的独立 MP4 打包，录音和字幕共用。点击播放检查画面。选择画幅和帧率，点击生成，再下载 MP4 或 Codex 启动包。若设备编码失败，请尝试新版桌面 Chrome 或 Edge，选择 720p 和 30 帧。</li>
       </ol>
       <h3>在 Windows 上使用</h3>
       <p>下载并完整解压<a href="https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">潮绘 Windows x64 便携版</a>。生成后，如果出现「加入本机潮绘」，请选中含 <code>CodexSplash.exe</code> 和 <code>Web</code> 的目录。也可以下载启动包，按包内说明导入，保留已有作品。</p>
       <p>运行 <code>PlayAll.exe</code> 预览，双击 <code>CodexSplash.exe</code> 通过潮绘启动 Codex。原来的直达入口仍可使用。</p>
       <h3>素材和隐私</h3>
-      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。选择在线角色时，浏览器会请求对应游戏的公开台词目录。试听时会访问对应音频站点。收藏仅保存模板名称，首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存最近 3 份草稿，每份不超过 50 MB，有效期 24 小时。第 4 次暂存会替换最早的一份。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
+      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。主动搜索在线图库、选择在线角色或添加语音源时，浏览器会向相应来源发送搜索词或资源请求。试听时会访问对应音频站点。图库收藏与个人模板均保存在本机，首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存最近 3 份草稿，每份不超过 50 MB，有效期 24 小时。第 4 次暂存会替换最早的一份。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
     </div>
   </dialog>
   <dialog id="voicesGuide" aria-labelledby="voiceTitle">
     <div class="line"><h2 id="voiceTitle">两句中文原声</h2><button data-close aria-label="关闭">✕</button></div>
     <div class="manual-body"><h3>鸣潮</h3><p>从<a href="https://github.com/xiyunyun/wuwa_full_character_voice_share/releases/tag/0.1" target="_blank" rel="noopener">源项目下载 voices.zip</a>，约 135 MiB。开启声音后选「鸣潮」，直接导入原 ZIP。只读取选中的对白。请遵守源站的个人使用和分发要求。</p>
     <h3>崩坏：星穹铁道</h3><p>从<a href="https://www.miyoushe.com/sr/wiki/content/2674/detail" target="_blank" rel="noopener">开拓者笔记</a>按角色读取中文语音目录。选角色后点击两句各自的原声链接，将有权使用的录音保存到本机，保持原文件名，一起拖入匹配区。多于两段时可在选好角色后用「导入语音包」一次选择多段原文件，按文件名匹配台词。</p>
-    <h3>试听与合成</h3><p>在线试听只播放来源站点的声音。要导出有声视频，请先导入你有权使用的音频。没有音频的句子只显示字幕。自选 MP3、WAV、OGG 也可以。两个游戏的音频和台词归各自权利方。</p>
+    <h3>想直接用人声</h3>
+    <p>点「扩展语音库 → 开放普通话」，选启程、风景或日常。工坊会按画面从 12 句真人朗读中选两句。也可以在「在线搜短句」搜普通话或打开日语精选，试听后点加入，再调换顺序。使用日语录音时，分享作品请附上导出区的署名文件并注明改动。</p>
+    <h3>使用其他游戏</h3><p>「扩展语音库」里可自选《原神》中文台词、《绝区零》代理人或《明日方舟》干员。后两项提供角色目录。游戏录音请自行导入有权使用的文件。游戏的在线试听只用于选句，显示「仅字幕」的句子不会发声。</p>
+    <h3>导入自己的声音</h3>
+    <p>直接选择本地 MP3、WAV 或 OGG，也能使用 GitHub 的公开录音链接。整套录音可在「添加自己的语音库」读取公开 JSON 索引或本地语音包。下载示例包就能查看组织格式。角色下方的搜索框只在本机筛选已加载的台词。开启「跳过录音首尾空白」可缩短等待，不改原文件。</p>
     <button id="startVoices" class="primary">打开声音与字幕</button></div>
   </dialog>
   <dialog id="installation" aria-labelledby="installTitle">
@@ -338,6 +390,6 @@
     </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用动画工坊。</noscript>
-  <script type="module" src="./app.mjs?v=atelier1"></script>
+  <script type="module" src="./app.mjs?v=director3"></script>
 </body>
 </html>

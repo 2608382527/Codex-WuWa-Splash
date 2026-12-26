@@ -17,6 +17,10 @@
  color:var(--deep);text-decoration:underline;text-underline-offset:3px
 }
 #voicePicker .icon{width:14px;height:14px}
+#voiceFilter{display:flex;align-items:center;gap:8px;margin:4px 0}
+#voiceFilter input{width:auto;flex:1;min-width:0;padding:6px 9px;min-height:34px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:#fafcfc}
+#voiceFilter output{font-size:12px;color:var(--jade);font-variant-numeric:tabular-nums}
+@media(max-width:570px){#voiceFilter input{font-size:16px;min-height:40px}}
 #voicePicker label:focus-within,.v-notes summary:focus-visible{outline:2px solid #76b5a9;outline-offset:2px;border-radius:6px}
 .v-columns label:focus-within{outline:none!important}
 #voiceRec{
@@ -59,4 +63,108 @@
  .v-columns{grid-template-columns:1fr}
  .v-cue{gap:4px}
  .take .v-cue button,.v-cue a{width:32px}
+}
+#moreVoices{
+ display:flex;align-items:center;gap:6px;width:100%;margin-top:12px;
+ border:1px solid #cbe3dc;border-radius:10px;padding:10px;
+ background:linear-gradient(105deg,#e6f6f0,#f6faf9);color:var(--jade);font-size:13px;font-weight:600;
+}
+#moreVoices:hover{border-color:#79b9ac;background:#e3f3ee}
+#moreVoices .icon{width:16px;height:16px}
+#moreVoices span{font-size:11px;font-weight:400;color:#526b69;margin-left:auto}
+#voiceUsage{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px;margin-top:8px;line-height:1.55;color:#526b69}
+#voiceUsage b,#voiceUsage a{color:var(--jade);font-weight:550}
+#voiceUsage a{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+#voiceLibraries{
+ width:min(94vw,648px);max-height:min(90dvh,900px);padding:0;overflow:auto;
+ color:var(--ink);background:#fff;overscroll-behavior:contain;
+}
+#voiceLibraries .line{padding:14px 20px}
+#voicesMode{display:flex;padding:4px;margin:0 18px 3px;background:#eef4f2;border-radius:10px}
+#voicesMode button{flex:1;min-height:34px;font-size:13px;color:#496560}
+#voicesMode button[aria-pressed=true]{color:var(--jade);background:white;box-shadow:0 1px 5px #34544918;font-weight:600}
+#voiceLibraries .talk-panel{padding:14px 20px 20px;font-size:13px;line-height:1.6}
+#voiceLibraries .talk-panel p{font-size:12px;color:#506a67;margin-block:3px 10px}
+#voiceLibraries .talk-panel a,#libFromWeb a,#fillVoiceSample{color:var(--jade);font-weight:550}
+#fillVoiceSample{min-height:32px;font-size:13px}
+#talkForm,#talkPrompts,#talkResults>div,.talk-footer,#talkSelection{display:flex;align-items:center;gap:7px}
+#talkForm input{flex:1}
+#voiceLibraries .talk-panel button{min-height:36px;font-size:13px;background:var(--tint);padding:5px 10px;color:var(--jade);border-radius:8px}
+#voiceLibraries .talk-panel button:hover:not(:disabled){background:#d5eae2}
+#voiceLibraries .talk-panel button[aria-pressed=true],#voiceLibraries .talk-panel #talkGo,#voiceLibraries .talk-panel #talkApply:not(:disabled){background:var(--jade);color:white}
+#talkPrompts{flex-wrap:wrap;margin:4px 0 14px}
+#talkLanguage{display:flex;gap:6px;margin:0 0 10px}
+#talkLanguage button{flex:1}
+#talkResults{overflow:auto;max-height:min(30dvh,290px);overscroll-behavior:contain}
+#talkResults>div{padding:8px 2px;border-top:1px solid var(--line)}
+#talkResults>div div,#talkSelection{flex:1;min-width:0;overflow-wrap:anywhere}
+#talkResults b{display:block;font-size:14px;font-weight:550}
+#talkResults a{font-size:11px}
+#talkResults button{min-width:51px}
+.talk-footer{border-top:1px solid var(--line);padding:13px 0 7px;margin-top:10px;flex-wrap:wrap}
+#talkSelection{flex-wrap:wrap;font-size:12px;color:#637673}
+#talkSelection button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+@media(max-width:570px){
+ #voiceLibraries .talk-panel{padding:8px 12px}
+ #voicesMode{margin-inline:12px}
+ #talkSelection{flex:1 0 100%}
+ #voiceLibraries .talk-panel button,#voicesMode button{min-height:40px}
+ .talk-footer{justify-content:flex-end}
+}
+#voiceLibraries .line button{min-width:34px;min-height:34px;background:#f0f6f3}
+#voiceLibraries .lib-body{padding:14px 20px 20px;font-size:13px;line-height:1.6}
+#voiceLibraries .lib-body p{font-size:12px;color:#506a67;overflow-wrap:anywhere}
+#voiceLibraries .lib-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#voiceLibraries article{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid var(--line);border-radius:12px}
+#voiceLibraries article:first-child{background:linear-gradient(140deg,#edf9f4,white);border-color:#b9ded3}
+#voiceLibraries article>div,#voiceLibraries footer,#voiceLibraries .lib-switch,#voiceLibraries .lib-confirm{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+#voiceLibraries strong{font-weight:600;color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+#voiceLibraries small{color:var(--jade);font-size:11px;background:var(--tint);padding:2px 7px;border-radius:12px}
+#voiceLibraries footer{margin-top:auto;justify-content:flex-end}
+#voiceLibraries article a{margin-right:auto;font-size:12px;color:var(--jade);display:inline-flex;align-items:center;min-height:34px}
+#voiceLibraries article button,.lib-switch button{min-height:34px;padding:5px 11px;font-size:12px;color:var(--jade)}
+#voiceLibraries article .lib-use{background:var(--tint);font-weight:550}
+#voiceLibraries article button:hover{background:#daefe8}
+#voiceLibraries article .lib-remove{padding-inline:5px;color:#7d5540}
+#voiceLibraries summary{color:var(--jade);cursor:pointer;padding-block:7px;font-weight:550}
+#voiceLibraries .lib-custom,#voiceLibraries .lib-direct{padding:6px 13px;background:#f5f8f7;border-radius:10px;border:1px solid var(--line)}
+#voiceLibraries .lib-direct{margin-bottom:8px}
+#voiceLibraries .lib-custom[open],#voiceLibraries .lib-direct[open]{padding-bottom:14px}
+#voiceLibraries .lib-direct>p{margin-bottom:8px}
+#voiceLibraries .lib-pack{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 12px;font-size:12px;color:#496560}
+#voiceLibraries .lib-pack button{margin-left:auto;background:var(--tint);color:var(--jade);min-height:36px;font-weight:550;padding:0 11px;white-space:nowrap}
+#libExampleNote:not(:empty){flex-basis:100%}
+#libExampleNote:empty{display:none}
+#voiceLibraries label{display:block;font-size:12px;color:#46625e}
+#voiceLibraries input[type=text],#voiceLibraries input[type=url]{
+ box-sizing:border-box;width:100%;min-width:0;height:38px;padding:8px 11px;margin:4px 0 7px;
+ font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px
+}
+#voiceLibraries .lib-switch{margin:5px 0 10px;gap:6px}
+#voiceLibraries .lib-switch button[aria-pressed=true]{background:#d9efe8;color:var(--deep);font-weight:600}
+#voiceLibraries #libLoad,#voiceLibraries #directLoad,#voiceLibraries label.lib-import{
+ position:relative;display:inline-flex;justify-content:center;align-items:center;padding:8px 15px;min-height:36px;
+ background:var(--jade);color:white;border-radius:8px;cursor:pointer;font-size:13px;margin-top:10px;overflow:hidden;
+}
+#voiceLibraries label.lib-import:focus-within{outline:3px solid #60b3a7;outline-offset:2px}
+#voiceLibraries pre{
+ white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:4px 0 8px;padding:10px;background:white;border-radius:7px
+}
+#voiceLibraries .lib-confirm{margin-top:7px;cursor:pointer;flex-wrap:nowrap}
+#libConfirm,#directConfirm{margin:0;width:16px;height:16px;accent-color:var(--jade);flex:none}
+#voiceLibraries .lib-message:not(:empty){margin-top:10px;color:#904319}
+@media(max-width:570px){
+ #voiceLibraries .line{padding:9px 13px}
+ #voiceLibraries .lib-body{padding:10px 12px 16px}
+ #voiceLibraries .lib-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #voiceLibraries article{gap:3px;padding:10px}
+ #voiceLibraries summary{padding-block:9px}
+ #voiceLibraries input[type=text],#voiceLibraries input[type=url]{height:44px;font-size:16px}
+ #voiceLibraries article a,#voiceLibraries article button,#voiceLibraries label.lib-import,#voiceLibraries #libLoad,#voiceLibraries #directLoad,#voiceLibraries .lib-pack button,#voiceLibraries .lib-switch button{min-height:40px}
+}
+@media(max-width:380px){
+ #moreVoices span{display:none}
+ #moreVoices .icon:last-child{margin-left:auto}
 }

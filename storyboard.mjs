@@ -1,41 +1,29 @@
-// Shot boundaries are in film time. The selected ranges never mutate the render
-// recipe, so an isolated review cannot accidentally trim the exported movie.
-function shotsFor(end, speak, starts) {
-  const pen = [0, .25, .37, .51, .67, .84].map(f => speak * f);
-  const names = ['起笔', '描线', '显色', '拉远', '入画', '收笔'];
-  const tail = [speak, end - .66, end];
-  const cues = [];
-  for (const [index, t] of (starts || []).entries()) {
-    if (!Number.isFinite(t) || t < speak - .01 || t >= end - .66) continue;
-    // Extremely short takes can be close to an adjacent boundary. Keep the
-    // dialogue in its own shot where possible, without a one-frame cell.
-    if (tail.every(x => Math.abs(x - t) > .17)) tail.push(t);
-    cues.push({index, t});
-  }
-  for (const t of [speak + .83, speak + 1.77, speak + 2.53]) {
-    if (tail.length >= 7) break;
-    if (t < end - .66 && tail.every(x => Math.abs(x - t) > .44)) tail.push(t);
-  }
-  tail.sort((a, b) => a - b);
-  while (tail.length < 7) {
-    let at = 1;
-    for (let i = 2; i < tail.length; i++) {
-      if (tail[i] - tail[i - 1] > tail[at] - tail[at - 1]) at = i;
-    }
-    tail.splice(at, 0, (tail[at - 1] + tail[at]) / 2);
-  }
-  const cuts = [...pen, ...tail];
+const titles = {
+  ink:      ['起笔','描线','显色','拉远','入画','收笔','转景','铺开','全景','停留','余韵','片尾'],
+  travel:   ['近景','启程','移镜','穿行','靠近','定焦','拉远','展景','全景','停留','余韵','片尾'],
+  split:    ['特写','分屏','双窗','并行','对望','靠拢','合流','展景','全景','停留','余韵','片尾'],
+  aperture: ['微光','开孔','聚焦','光圈','扩散','开幕','透光','铺开','全景','停留','余韵','片尾']
+};
+
+// Keep the visual cuts independent of the dialogue track: moving a voice
+// must never move a per-shot effect to a different part of the animation.
+export function shotsFor(end, speak, starts = [], story = 'ink') {
+  const names = Object.hasOwn(titles,story) ? titles[story] : titles.ink;
+  const first = [0, .25, .37, .51, .67, .84, 1].map(f => speak * f);
+  const reveal = Math.min(speak * .47, (end - speak) * .46);
+  const close = end - Math.min(.66, (end - speak) * .16);
+  const wide = speak + reveal;
+  const cuts = [...first, speak + reveal * .46, wide,
+    wide + (close - wide) / 3, wide + (close - wide) * 2 / 3, close, end];
   return cuts.slice(0, -1).map((start, i) => {
     const stop = cuts[i + 1];
-    const cue = cues.find(({t}) => t >= start && t < stop);
-    const title = names[i] || (cue ? '对白' + (cue.index + 1) :
-      ['转景', '铺开', '全景', '停留', '余韵', '片尾'][i - 6]);
+    const title = names[i];
     const frame = start + (stop - start) * (i === 0 ? .88 : i === 11 ? .69 : .55);
     return {start, stop, frame, title};
   });
 }
 
-function reviewRanges(shots, selected) {
+export function reviewRanges(shots, selected) {
   const ranges = [];
   shots.forEach(({start, stop}, i) => {
     if (!selected.has(i)) return;
@@ -46,7 +34,54 @@ function reviewRanges(shots, selected) {
   return ranges;
 }
 
-export function mountBoard(root, {seek, play, stop, busy = () => false}) {
+// Draw one full-quality frame at a time. The output contains the film and
+// shot information only, never browser controls, filenames or private paths.
+async function contactSheet(shots, indices, ratio, render, current) {
+  const cols = Math.min(indices.length, indices.length === 4 ? 2 : indices.length > 9 ? 4 : 3);
+  const rows = Math.ceil(indices.length / cols);
+  const w = [0, 1152, 832, 608, 464][cols], h = Math.round(w / ratio);
+  const gap = 20, margin = 36, top = 105, step = h + 69;
+  const sheet = document.createElement('canvas'), cell = document.createElement('canvas');
+  sheet.width = cols * (w + gap) - gap + margin * 2;
+  sheet.height = rows * step + top + 8;
+  cell.width = w;cell.height = h;
+  cell.getContext('2d').imageSmoothingQuality = 'high';
+  const ctx = sheet.getContext('2d', {alpha:false});
+  ctx.fillStyle = '#f4f8f7';ctx.fillRect(0,0,sheet.width,sheet.height);
+  ctx.font = '600 32px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = '#0c504b';ctx.fillText('潮绘  /  分镜预览',margin,65);
+  ctx.font = '22px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = '#47635e';ctx.textAlign = 'right';
+  ctx.fillText(indices.length + ' 镜    ·    全片 ' + shots.at(-1).stop.toFixed(2) + ' 秒',sheet.width - margin,64);
+  try {
+    for (const [n,i] of indices.entries()) {
+      if (!current()) return;
+      const shot = shots[i];
+      const x = margin + (n % cols)*(w+gap), y = top + Math.floor(n/cols)*step;
+      render(shot.frame, cell);
+      ctx.drawImage(cell, x, y);
+      ctx.textAlign = 'left';ctx.fillStyle = '#143b39';
+      ctx.fillText(String(i+1).padStart(2,'0')+'   '+shot.title, x, y+h+35);
+      ctx.textAlign = 'right';ctx.fillStyle = '#486661';
+      ctx.fillText(shot.frame.toFixed(2)+' s', x+w, y+h+35);
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    const data = await new Promise(resolve=>sheet.toBlob(resolve,'image/png'));
+    if (!current()) return;
+    if (!data) throw new Error('分镜图生成失败');
+    const a = document.createElement('a');
+    a.download = '潮绘-分镜图-'+indices.map(i=>i+1).join('-')+'.png';
+    a.href = URL.createObjectURL(data);
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  } finally {
+    sheet.width = cell.width = 1;
+  }
+}
+
+const lockIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>';
+
+export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers, onLock, onSelection}) {
   root.classList.add('shot-board');
   root.innerHTML = `
     <header class="sb-head">
@@ -61,13 +96,28 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
         </button>
       </div>
     </header>
-    <div class="sb-grid" role="group" aria-label="分镜。点图定位，勾选连播，按住 Shift 可以连选。"></div>`;
+    <div class="sb-grid" role="group" aria-label="分镜。点图定位，勾选多镜，按住 Shift 可以连选。"></div>
+    <div class="sb-batch">
+      <span class="sb-hint"></span>
+      <div class="sb-batch-actions">
+        <button type="button" class="sb-layer" title="给勾选且未锁定的分镜添加动效或图片"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg>加图层</button>
+        <button type="button" class="sb-lock">${lockIcon}<span>锁定</span></button>
+        <button type="button" class="sb-sheet" title="将所选分镜汇成一张 PNG 图片"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>分镜图 PNG</span></button>
+      </div>
+    </div>
+    <div class="sb-notice" role="status" hidden></div>`;
   const get = cls => root.querySelector('.sb-' + cls);
   const grid = get('grid'), watch = get('watch'), all = get('all'), none = get('none');
   const info = get('info'), icon = watch.querySelector('use'), label = watch.querySelector('span');
   const selected = new Set();
+  const layer = get('layer'), lock = get('lock'), sheet = get('sheet'), hint = get('hint'), notice = get('notice');
+  layer.hidden = !onLayers;lock.hidden = !onLock;
+  let locks = new Set(), exporting = false, aspect = 16/9;
   let shots = [], anchor = -1, active = -1, reviewing = false, playing = false;
   let idle = 0, delay = 0, pending = [], render, visible = true;
+
+  function selection() {return Array.from(selected).sort((a,b)=>a-b)}
+  function allLocked() {return selected.size > 0 && selection().every(i=>locks.has(i))}
 
   function updateActions() {
     all.disabled = selected.size === shots.length;
@@ -77,9 +127,17 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     icon.setAttribute('href', reviewing ? '#i-pause' : '#i-play');
     label.textContent = reviewing ? '停止连播' : '连播选段';
     const length = reviewRanges(shots, selected).reduce((sum, [a, b]) => sum + b - a, 0);
-    info.textContent = selected.size
-      ? '已选 ' + selected.size + ' 镜 · ' + length.toFixed(2) + ' 秒 · 仅预览'
-      : '点图定位，勾选连播';
+    info.textContent = selected.size ? '已选 ' + selected.size + ' 镜 · ' + length.toFixed(2) + ' 秒' : '点图定位，勾选多镜';
+    const locked = selection().filter(i=>locks.has(i)).length;
+    layer.disabled = !selected.size || allLocked();
+    lock.disabled = !selected.size;
+    lock.querySelector('span').textContent = allLocked() ? '解锁' : '锁定';
+    lock.title = allLocked() ? '允许批量修改这些分镜的附加图层' : '锁定后，批量编辑会跳过这些分镜的附加图层';
+    sheet.disabled = !selected.size || exporting;
+    sheet.querySelector('span').textContent = exporting ? '生成中…' : '分镜图 PNG';
+    hint.textContent = !selected.size ? '勾选后可批量编辑' : locked
+      ? locked + ' 镜已锁定，批量加层时跳过'
+      : '连播选段不裁剪成片';
   }
   function stopReview() {
     if (!reviewing) return;
@@ -87,21 +145,27 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     stop();
     updateActions();
   }
-  function mark(i, value, extend = false) {
+  function setSelection(indices) {
+    const next = new Set(indices.filter(i=>Number.isInteger(i) && i>=0 && i<shots.length));
+    if (selected.size === next.size && Array.from(next).every(i=>selected.has(i))) return;
     stopReview();
-    if (i < 0) {
-      anchor = -1;
-      selected.clear();
-      if (value) shots.forEach((_, n) => selected.add(n));
-    } else {
-      if (!extend || anchor === -1) anchor = i;
-      for (let n = Math.min(i, anchor); n <= Math.max(i, anchor); n++) {
-        if (value) selected.add(n);
-        else selected.delete(n);
-      }
-    }
+    notice.hidden = true;
+    selected.clear();
+    for (const n of next) selected.add(n);
+    anchor = Array.from(next).at(-1) ?? -1;
     cards.forEach(({check}, n) => check.setAttribute('aria-pressed', String(selected.has(n))));
     updateActions();
+    onSelection?.(selection());
+  }
+  function mark(i, value, extend = false) {
+    const first = extend && anchor >= 0 ? anchor : i;
+    const next = new Set(selected);
+    for (let n = Math.min(i, first); n <= Math.max(i, first); n++) {
+      if (value) next.add(n);
+      else next.delete(n);
+    }
+    setSelection([...next]);
+    anchor = first;
   }
   const cards = Array.from({length: 12}, (_, i) => {
     const cell = document.createElement('div');
@@ -109,10 +173,15 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     cell.innerHTML = `
       <button type="button" class="sb-frame">
         <canvas aria-hidden="true"></canvas>
+        <span class="sb-badges" aria-hidden="true" hidden>
+          ${lockIcon}
+          <span class="sb-count"></span>
+        </span>
         <span class="sb-time"></span>
       </button>
       <button type="button" class="sb-check" aria-pressed="false">
         <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+        <small aria-hidden="true">${String(i + 1).padStart(2, '0')}</small>
         <span></span>
       </button>`;
     const jump = cell.querySelector('.sb-frame'), check = cell.querySelector('.sb-check');
@@ -128,17 +197,35 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     };
     check.onclick = e => mark(i, e.shiftKey || !selected.has(i), e.shiftKey);
     grid.append(cell);
-    return {cell, jump, canvas, check, title: check.querySelector('span'), time: jump.querySelector('span')};
+    return {cell, jump, canvas, check, title: check.querySelector('span'), time: jump.querySelector('.sb-time'),
+      badges: jump.querySelector('.sb-badges'), count: jump.querySelector('.sb-count')};
   });
-  all.onclick = () => mark(-1, true);
-  none.onclick = () => mark(-1, false);
+  all.onclick = () => setSelection(shots.map((_,i)=>i));
+  none.onclick = () => setSelection([]);
+  layer.onclick = () => {stopReview();onLayers?.(selection())};
+  lock.onclick = () => {stopReview();onLock?.(selection(), !allLocked())};
+  sheet.onclick = async () => {
+    if (exporting || !selected.size) return;
+    if (playing || reviewing) stop();
+    if (busy()) {notice.textContent='请等画面更新后再导出分镜图。';notice.hidden=false;return}
+    const source = shots;
+    exporting = true;notice.hidden = true;pause();updateActions();
+    try {
+      await contactSheet(source, selection(), aspect, render, ()=>source===shots && !busy());
+    } catch (error) {
+      console.warn('分镜图未导出',error);
+      notice.textContent='分镜图未生成，请减少所选镜头后重试。';notice.hidden=false;
+    } finally {
+      exporting = false;updateActions();schedule();
+    }
+  };
   grid.onkeydown = e => {
     if (!e.target.matches('button')) return;
     const i = cards.findIndex(({cell}) => cell.contains(e.target));
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
-      e.preventDefault(); mark(-1, true);
+      e.preventDefault(); all.click();
     } else if (e.key === 'Escape') {
-      mark(-1, false);
+      none.click();
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       const next = i + (e.key === 'ArrowRight' ? 1 : -1);
       if (!cards[next]) return;
@@ -173,7 +260,7 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     idle = delay = 0;
   }
   function schedule(wait = 16) {
-    if (!visible || playing || idle || delay || !pending.length || !render) return;
+    if (!visible || playing || exporting || idle || delay || !pending.length || !render) return;
     delay = setTimeout(() => {
       delay = 0;
       if (window.requestIdleCallback) idle = window.requestIdleCallback(paint, {timeout: 230});
@@ -223,28 +310,37 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     shots = pending = [];
     render = null;
     playing = reviewing = false;
-    active = -1;
-    mark(-1, false);
+    active = anchor = -1;
+    locks.clear();notice.hidden = true;
+    setSelection([]);
     cards.forEach(({cell, jump, canvas}) => {
       delete cell.dataset.frame;
       jump.removeAttribute('aria-current');
       canvas.width = canvas.height = 1;
     });
   }
-  function update({end, speak, starts, render: draw, ratio = 16/9}) {
+  function update({end, speak, starts, render: draw, ratio = 16/9, story = 'ink', locked = [], counts = []}) {
     pause();
-    shots = shotsFor(end, speak, starts);
+    shots = shotsFor(end, speak, starts, story);
     render = draw;
+    aspect = ratio;
+    locks = new Set(locked);
+    notice.hidden = true;
     root.hidden = false;
     grid.style.setProperty('--sb-ratio', ratio);
-    cards.forEach(({cell, canvas, jump, check, time, title}, i) => {
+    cards.forEach(({cell, canvas, jump, check, time, title, badges, count}, i) => {
       const shot = shots[i], at = shot.frame.toFixed(2);
       const seconds = shot.start.toFixed(2) + ' 至 ' + shot.stop.toFixed(2) + ' 秒';
-      const name = '第 ' + (i + 1) + ' 镜 · ' + shot.title;
+      const locked = locks.has(i), total = counts[i] || 0;
+      badges.hidden = !locked && !total;
+      badges.querySelector('.icon').toggleAttribute('hidden', !locked);
+      count.textContent = total ? total + ' 层' : '';
+      count.hidden = !total;
+      const name = '第 ' + (i + 1) + ' 镜 · ' + shot.title + (locked ? ' · 已锁定' : '') + (total ? ' · ' + total + ' 层' : '');
       jump.setAttribute('aria-label', name + '，定位到 ' + at + ' 秒');
       jump.title = name + ' · ' + seconds;
       check.setAttribute('aria-label', '选择' + name + '，' + seconds);
-      check.title = '加入或移出连播 · Shift 连选';
+      check.title = '勾选或取消 · Shift 连选';
       time.textContent = at;
       title.textContent = shot.title;
       if (canvas.width !== 288 || canvas.height !== Math.round(288 / ratio)) {
@@ -257,5 +353,5 @@ export function mountBoard(root, {seek, play, stop, busy = () => false}) {
     sync(0, false);
   }
   clear();
-  return {update, sync, clear, pause};
+  return {update, sync, clear, pause, selection, setSelection};
 }
