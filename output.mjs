@@ -1,40 +1,121 @@
-// Frames come from the same renderer used by preview, sampled on a fixed clock.
-export async function encode({canvas, draw, framesPerSecond, duration, audio, signal, progress}){
- const check=()=>signal.throwIfAborted();
- const fps=framesPerSecond, {width,height}=canvas;
- if(!window.VideoEncoder||!window.VideoFrame)
-  throw Error('此浏览器不能编码视频，请用新版桌面 Chrome 或 Edge 生成。');
- if(![30,60].includes(fps)||!Number.isFinite(duration)||duration>22)throw Error('请检查帧率或将录音缩短。');
- const m=await import('./vendor/media.mjs');
- const vid=new m.Quality({bitrate:fps===60?16_000_000:10_000_000});
- const aud=new m.Quality({bitrate:160000});
- const supported=await m.canEncodeVideo('avc',{width,height,frameRate:fps,quality:vid}).catch(()=>false);
- check();
- if(!supported)throw Error('当前设备不支持这个 H.264 画幅。请改为 16∶9、30 帧，或换用新版 Chrome、Edge。');
- if(audio&&(!window.AudioEncoder||!await m.canEncodeAudio('aac',{sampleRate:audio.sampleRate,numberOfChannels:2,quality:aud}).catch(()=>false)))
-  throw Error('浏览器不支持 AAC。录音已保留，请换 Windows 新版 Edge、Chrome，或手动关闭声音。');
- const target=new m.BufferTarget();
- const output=new m.Output({format:new m.Mp4OutputFormat({fastStart:'in-memory'}),target});
- const movie=new m.CanvasSource(canvas,{codec:'avc',quality:vid,keyFrameInterval:1});
- output.addVideoTrack(movie,{frameRate:fps});
- const sound=audio?new m.AudioBufferSource({codec:'aac',quality:aud}):null;
- if(sound)output.addAudioTrack(sound);
- const count=Math.ceil(duration*fps);
+import {exportProfile} from './resolution.mjs?v=anime1';
+export {exportProfile};
+
+// Reserve a small MP4 header, then stream the media into immutable Blob parts.
+// Backpatching a header uses slices; it never copies the entire 4K file to JS.
+function blobWriter(m){
+ let size=0,parts=[];
+ const stream=new WritableStream({
+  write({position,data}){
+   if(position<size){
+    const prior=new Blob(parts);
+    parts=[prior.slice(0,position),new Blob([data]),prior.slice(position+data.byteLength)];
+   }else{
+    if(position>size)parts.push(new Blob([new Uint8Array(position-size)]));
+    parts.push(new Blob([data]));
+   }
+   size=Math.max(size,position+data.byteLength);
+  }
+ });
+ return {
+  target:new m.StreamTarget(stream,{chunked:true,chunkSize:2*1024**2}),
+  finish(){return new Blob(parts,{type:'video/mp4'})}
+ };
+}
+async function verify(m,blob,profile,hasSound){
+ if(!blob.size)throw Error('未收到视频数据，请重试。');
+ const input=new m.Input({source:new m.BlobSource(blob),formats:[m.MP4]});
  try{
-  check();await output.start();
+  const video=await input.getPrimaryVideoTrack();
+  if(!video||await video.getDisplayWidth()!==profile.width||await video.getDisplayHeight()!==profile.height)
+   throw Error('成片分辨率与选择不一致，已停止导出。请换用其他画幅。');
+  if(hasSound&&!await input.getPrimaryAudioTrack())throw Error('未写入录音，请重试。');
+ }finally{input.dispose()}
+}
+function nextTurn(){
+ return globalThis.scheduler?.yield?.()??new Promise(r=>setTimeout(r,0));
+}
+const compatibility=(profile,fps)=>{
+ const suggestion=fps===60?'改选 30 帧再试':profile.high?'选择较小的分辨率或换用桌面浏览器':'换用新版桌面 Chrome 或 Edge';
+ return profile.label+' · '+fps+' 帧的 H.264 导出不可用。请'+suggestion+'。';
+};
+
+// Explicitly account for macroblocks per second. Choosing an AVC level by
+// frame area alone can understate the requirement for UHD at 60 fps.
+function codecSettings(profile,fps){
+ const blocks=Math.ceil(profile.width/16)*Math.ceil(profile.height/16)*fps;
+ if(blocks>983040)return {fullCodecString:'avc1.640034'};
+ if(blocks>589824)return {fullCodecString:'avc1.640033'};
+ return {};
+}
+async function pass({m,canvas,draw,profile,fps,duration,audio,aud,codec,signal,progress}){
+ const writer=blobWriter(m);
+ const output=new m.Output({format:new m.Mp4OutputFormat({fastStart:'reserve'}),target:writer.target});
+ const count=Math.ceil(duration*fps);
+ const movie=new m.CanvasSource(canvas,{codec:'avc',...codec,keyFrameInterval:1});
+ output.addVideoTrack(movie,{frameRate:fps,maximumPacketCount:count+4});
+ const sound=audio?new m.AudioBufferSource({codec:'aac',quality:aud}):null;
+ if(sound)output.addAudioTrack(sound,{maximumPacketCount:Math.ceil(audio.length/1024)+12});
+ try{
+  signal.throwIfAborted();
+  await output.start();
   if(sound){await sound.add(audio);sound.close()}
   let last=performance.now();
+  const ctx=canvas.getContext('2d');
   for(let i=0;i<count;i++){
-   check();draw(i/fps);
+   signal.throwIfAborted();
+   await draw(i/fps);
+   if(canvas.width!==profile.width||canvas.height!==profile.height||ctx?.isContextLost?.())
+    throw Error('导出画布发生变化或丢失。请关闭其他标签页后重试。');
+   // CanvasSource applies WebCodecs backpressure. Never generate a second
+   // unbounded queue of full-resolution VideoFrames in application code.
    await movie.add(i/fps,1/fps);
    if(performance.now()-last>55||i===count-1){
-    progress(.985*(i+1)/count);await new Promise(r=>setTimeout(r,0));last=performance.now();
+    progress(.985*(i+1)/count);await nextTurn();last=performance.now();
    }
   }
-  movie.close();check();await output.finalize();check();
-  if(!target.buffer?.byteLength)throw Error('未收到视频数据，请重试。');
-  return new Blob([target.buffer],{type:'video/mp4'});
- }catch(e){if(output.state==='started')await output.cancel().catch(()=>{});throw e}
+  movie.close();signal.throwIfAborted();await output.finalize();signal.throwIfAborted();
+  const blob=writer.finish();
+  await verify(m,blob,profile,!!sound);signal.throwIfAborted();
+  return blob;
+ }catch(e){
+  if(output.state==='started')await output.cancel().catch(()=>{});
+  signal.throwIfAborted();throw e;
+ }
+}
+
+// Fixed time sampling keeps the video duration independent of export speed.
+// Device fallback may change the encoder implementation, never size or FPS.
+export async function encode({canvas,draw,framesPerSecond:fps,duration,audio,signal,progress=()=>{},size}){
+ if(!window.VideoEncoder||!window.VideoFrame)
+  throw Error('此浏览器不能编码视频，请用新版桌面 Chrome 或 Edge 生成。');
+ if(!Number.isFinite(duration)||duration<=0||duration>45)throw Error('请将动画时长控制在 45 秒以内。');
+ const {width,height}=canvas;
+ const profile=exportProfile(size??width+'x'+height,fps,duration);
+ if(width!==profile.width||height!==profile.height)
+  throw Error('渲染尺寸不匹配，请检查所选画幅。未缩小输出。');
+ signal.throwIfAborted();
+ const m=await import('./vendor/media.mjs');
+ const quality=new m.Quality({bitrate:profile.bitrate});
+ const aud=new m.Quality({bitrate:160000});
+ if(audio&&(!window.AudioEncoder||!await m.canEncodeAudio('aac',{sampleRate:audio.sampleRate,numberOfChannels:audio.numberOfChannels,quality:aud}).catch(()=>false)))
+  throw Error('浏览器不支持 AAC。录音已保留，请换 Windows 新版 Edge、Chrome，或手动关闭声音。');
+ const options={quality,latencyMode:'quality',...codecSettings(profile,fps)};
+ for(const hardwareAcceleration of ['no-preference','prefer-software']){
+  signal.throwIfAborted();
+  const codec={...options,hardwareAcceleration};
+  const supported=await m.canEncodeVideo('avc',{width,height,frameRate:fps,...codec}).catch(()=>false);
+  if(!supported)continue;
+  let finished=0;
+  try{
+   return await pass({m,canvas,draw,profile,fps,duration,audio,aud,codec,signal,progress:u=>{finished=u;progress(u)}});
+  }catch(e){
+   signal.throwIfAborted();
+   if(!/VideoEncoder|video encod|codec|EncodingError|NotSupportedError|OperationError/i.test(String(e)))throw e;
+   if(finished>.1)break;
+  }
+ }
+ throw Error(compatibility(profile,fps));
 }
 
 // The v1.2 player only looks up these names for extra ordinary films.

@@ -1,6 +1,6 @@
-import {createFilm} from './film.mjs?v=director4';
+import {createFilm} from './film.mjs?v=anime1';
 import {traceStill} from './trace.mjs';
-import {presets} from './styles.mjs?v=studio4';
+import {presets} from './styles.mjs?v=anime1';
 const cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 
@@ -87,5 +87,5 @@ export function filmFor(scene,style,radius,side,dialogue,tints,rate=1,density=1,
  recipe.motion.detail=[ink[0]*w,ink[1]*h];
  recipe.motion.radius=radius;
  recipe.motion.zoom=clamp(520/radius*(style==='wisteria'?1.14:style==='meteor'?.9:1),2.55,8.6);
- return createFilm(style,recipe,photo,art,mask,dialogue,direct,scene.detail);
+ return createFilm(recipe.base||style,recipe,photo,art,mask,dialogue,direct,scene.detail);
 }

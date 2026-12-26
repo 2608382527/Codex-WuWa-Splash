@@ -1,5 +1,6 @@
 import openSpeech from './open-speech.mjs';
-import {mountSpokenSearch} from './commons.mjs';
+import {mountSpokenSearch} from './commons.mjs?v=anime1';
+import {community} from './community.mjs?v=anime1';
 
 // This module never evaluates a catalog as markup or follows metadata URLs.
 // A custom manifest is only fetched after explicit opt-in, and its speech
@@ -76,10 +77,7 @@ const genshin={
 export const additions={
  speech:{...openSpeech,kind:'open'},
  genshin,
- zzz:{name:'绝区零',kind:'local',source:'https://zzz.mihoyo.com/main/character',
-  speakers:['星见雅','艾莲','安比','妮可','朱鸢','简','比利','青衣','浅羽悠真','可琳','伊芙琳']},
- arknights:{name:'明日方舟',kind:'local',source:'https://ak.hypergryph.com/#operator',
-  speakers:['阿米娅','凯尔希','陈','德克萨斯','能天使','白面鸮']}
+ ...community(json)
 };
 
 // Accept raw.githubusercontent.com only, with a literal owner/repo/ref and a
@@ -176,7 +174,7 @@ async function samplePack(signal){
  return new Blob([zipSync(files,{level:1})],{type:'application/zip'});
 }
 
-export function mountLibraries({button,games,accepts,use,remove,pause}){
+export function mountLibraries({button,find,games,accepts,use,remove,pause,search}){
  const dialog=document.createElement('dialog');
  dialog.id='voiceLibraries';
  dialog.setAttribute('aria-labelledby','libraryTitle');
@@ -187,7 +185,9 @@ export function mountLibraries({button,games,accepts,use,remove,pause}){
    <button type="button" aria-pressed="false">在线搜短句</button>
   </div>
   <section class="talk-panel" hidden>
-   <div id="talkLanguage"><button type="button" aria-pressed="true">普通话搜索</button><button type="button" aria-pressed="false">日语精选</button></div>
+   <div id="talkLanguage" role="group" aria-label="短句来源"><button type="button" aria-pressed="true">角色原声</button><button type="button" aria-pressed="false">真人普通话</button><button type="button" aria-pressed="false">日语精选</button></div>
+   <div id="animeSearch"></div>
+   <div id="talkHuman" hidden>
    <div id="talkChinese">
    <p>从 <a href="https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-cmn" target="_blank" rel="noreferrer">维基共享资源 ↗</a> 查找真人普通话词句。只发送搜索词，仅展示含 CC0 许可的 Lingua Libre 录音。</p>
    <div id="talkForm"><input type="text" aria-label="搜索真人普通话短句" id="talkTerm" maxlength="16" placeholder="搜汉字，如「欢迎」" autocomplete="off"><button id="talkGo" type="button">搜索</button></div>
@@ -196,11 +196,12 @@ export function mountLibraries({button,games,accepts,use,remove,pause}){
    <p id="talkJapanese" hidden>按需从 <a href="https://en.wiki.tatoeba.org/articles/show/using-the-tatoeba-corpus" target="_blank" rel="noreferrer">Tatoeba ↗</a> 核对 4 句真人录音。录音 CC BY 4.0，文字 CC BY 2.0 FR。中文释义仅供挑选。发布时请附「素材出处」并注明改动。</p>
    <p id="talkNote" role="status">试试上面的词，点击试听后再选。</p>
    <div id="talkResults"></div>
-   <div class="talk-footer"><div id="talkSelection"></div><button type="button" id="talkReverse">调换</button><button id="talkApply" type="button">使用录音</button></div>
+   <div class="talk-footer"><div id="talkSelection"></div><button type="button" id="talkReverse">调换</button><button id="talkAppend" type="button">追加对白</button><button id="talkApply" type="button">使用录音</button></div>
    <p>使用录音会替换当前两句配音和字幕，可以撤销。各条可能来自不同的朗读者。</p>
+   </div>
   </section>
   <div class="lib-body">
-   <p>默认提供鸣潮和崩坏：星穹铁道。浏览器只记住以下四个扩展的启用状态，自定义库仅在本页有效。</p>
+   <p>默认提供鸣潮和崩坏：星穹铁道。浏览器只记住内置扩展的启用状态，自定义库仅在本页有效。</p>
    <div class="lib-grid"></div>
    <div class="lib-pack">
     <span>12 句开放普通话 · 含录音、索引和使用说明</span>
@@ -258,8 +259,11 @@ export function mountLibraries({button,games,accepts,use,remove,pause}){
  const presets={
   speech:['开放普通话','可用于成片','12 句真人朗读，按主题选择。CC0 许可。'],
   genshin:['原神','在线字幕','16 位角色。按需读取观测枢中文台词，配音需授权导入。'],
-  zzz:['绝区零','本地导入','先选代理人，再手填字幕或导入获授权的录音。'],
-  arknights:['明日方舟','本地导入','先选干员，再手填字幕或导入获授权的录音。']
+  zzz:['绝区零','部分字幕','星见雅可查社区台词。其余 10 位可手填或导入。'],
+  arknights:['明日方舟','在线字幕','12 位干员。按需读取 PRTS 中文语音记录。'],
+  zspms:['战双帕弥什','在线字幕','12 款机体。按需读取 BWIKI 中文语音文本。'],
+  reverse1999:['重返未来：1999','在线字幕','12 位角色。按需读取 BWIKI 中文台词。'],
+  blhx:['碧蓝航线','在线字幕','12 位角色。按需读取 BWIKI 中文台词。']
  };
  function stop(){
   request?.abort();request=null;
@@ -295,7 +299,11 @@ export function mountLibraries({button,games,accepts,use,remove,pause}){
    grid.append(card);
   }
  }
- mountSpokenSearch({dialog,add:lib=>add('user-'+(++next),lib,null,'旁白'),games,json,audioFile,pause});
+ mountSpokenSearch({dialog,add:lib=>add('user-'+(++next),lib,null,'旁白'),games,json,audioFile,pause,search,accepts,additions});
+ find.onclick=()=>{
+  button.click();
+  q('#voicesMode button:last-child').click();
+ };
  q('#fillVoiceSample').onclick=()=>{
   stop();q('#libConfirm').checked=false;
   q('#libName').value='示例 · 普通话索引';

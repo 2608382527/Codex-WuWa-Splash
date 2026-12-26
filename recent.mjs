@@ -1,5 +1,5 @@
-import {listDrafts} from './lib/media.mjs?v=atelier1';
-import {presets} from './styles.mjs?v=studio4';
+import {listDrafts} from './lib/media.mjs?v=anime1';
+import {presets} from './styles.mjs?v=anime1';
 
 const clock = new Intl.DateTimeFormat('zh-CN', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
 const date = new Intl.DateTimeFormat('zh-CN', {month:'short',day:'numeric'});

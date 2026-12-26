@@ -1,4 +1,4 @@
-import {presets} from './styles.mjs?v=studio4';
+import {presets} from './styles.mjs?v=anime1';
 
 const W = 256, H = 156, TAU = 2 * Math.PI;
 const {sin, cos, abs, floor, hypot} = Math;

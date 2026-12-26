@@ -49,7 +49,7 @@ export function inspect({image,scene,plan,mix,enabled}){
  }else checks.push({message:mix?plan.clips.length+' 句录音已就绪，已对齐时间轴':'未开启声音，本次导出无声'});
  checks.push({message:plan.clips.some(v=>Array.from(v.text).length>14)?'长字幕已自动折行，最多三行':'字幕在安全区域内'});
  const end=plan.clips.at(-1);
- const warn=plan.end>22||!!end&&end.start+end.seconds>plan.end-.15;
+ const warn=plan.end>45||!!end&&end.start+end.seconds>plan.end-.15;
  checks.push({message:warn?'请在时间轴缩短对白或提前入场。':'时长 '+plan.end.toFixed(2)+' 秒 · 已预留收尾画面',warn});
  if(!window.VideoEncoder||!window.VideoFrame)checks.push({warn:true,message:'当前浏览器缺少视频编码能力，建议改用新版桌面 Edge 或 Chrome。'});
  const fix=$('fix');fix.hidden=!rect;fix.textContent='裁去检测到的黑边';

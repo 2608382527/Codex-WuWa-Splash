@@ -1,7 +1,10 @@
 // 潮绘 · 一镜一事 | Directed editions. User-supplied plates remain in the local archive.
 // Camera keys use the original 1920-wide painting coordinate system.
-import {beatClock,renderStory} from './direction.mjs?v=director4';
-import {compositor} from './overlays.mjs?v=director4';
+import {makeConstruction} from './construction.mjs?v=anime1';
+import {depthPlanes,dialogueCam} from './anime-camera.mjs?v=anime1';
+import {exportPlate} from './resolution.mjs?v=anime1';
+import {beatClock,renderStory} from './direction.mjs?v=anime1';
+import {compositor} from './overlays.mjs?v=anime1';
 export function createFilm(id,recipe,photo,art,mask,voices,direct={},detail=null) {
 const density=recipe.density??1,rate=recipe.rate||1;
 const m=recipe.motion,D=recipe.direction.slice();
@@ -48,7 +51,8 @@ function camera(t){
  const x=clamp(value(1),px,W-px),y=clamp(value(2),py,H-py);
  return {z,x,y,tx:960-z*x,ty:H/2-z*y};
 }
-const ink=cv(),pen=ctx(ink); let strokes=[],locals=[];
+const [pw,ph]=direct.outputSize||[W,H],sx=pw/W,sy=ph/H;
+const ink=direct.story==='ink'||!direct.story?cv(pw,ph):null,pen=ink&&ctx(ink); let strokes=[],locals=[];
 function detailMask(){
  const lens=cv(),lg=ctx(lens);
  lg.translate(ax,ay);lg.filter='blur('+Math.min(rx,ry)*.044+'px)';lg.fillStyle='white';
@@ -78,9 +82,9 @@ function buildInk(art) {
  });
 }
 function trace(t,cam) {
- pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,W,H);
+ pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,pw,ph);
  if(t>spec.speak+.64)return;
- pen.setTransform(cam.z,0,0,cam.z,cam.tx,cam.ty);
+ pen.setTransform(cam.z*sx,0,0,cam.z*sy,cam.tx*sx,cam.ty*sy);
  pen.lineCap=pen.lineJoin='round'; pen.strokeStyle='#ffffff';
  for(let sets of [strokes,locals]) {
    let close=sets===locals; pen.setLineDash([]); let dashed=false;
@@ -94,7 +98,7 @@ function trace(t,cam) {
  }
 }
 function createGlass(photo,mask) {
- const surface=cv(),gl=surface.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
+ const surface=cv(pw,ph),gl=surface.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
  if(!gl)return canvasFallback(photo);
  const release=()=>gl.getExtension('WEBGL_lose_context')?.loseContext();
  try {
@@ -245,7 +249,7 @@ vec3 mood(vec3 col,vec2 p,float t,float subject,float wet) {
 }
 void main(){
  float t=clock;
- vec2 pixel=vec2(gl_FragCoord.x,S.y-gl_FragCoord.y),uv=pixel/S;
+ vec2 uv=gl_FragCoord.xy/vec2(${pw.toFixed(1)},${ph.toFixed(1)});uv.y=1.-uv.y;vec2 pixel=uv*S;
  vec2 p=(pixel-camera.xy)/camera.z;
  vec2 d=p-pivot, local=p-point;
  vec2 r=local/size;
@@ -313,7 +317,7 @@ void main(){
  frame=vec4(clamp(pigment,0.,1.),1.);
 }`));
  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
- gl.useProgram(prog);gl.viewport(0,0,W,H);
+ gl.useProgram(prog);gl.viewport(0,0,pw,ph);
  const U=s=>gl.getUniformLocation(prog,s);
  const cameraU=U('camera'),clockU=U('clock');
  function texture(unit,name,src){
@@ -587,6 +591,9 @@ function titles(g,t,voices){
  const bright=g.createLinearGradient(0,0,w,0);bright.addColorStop(0,tone);bright.addColorStop(1,'white');
  g.strokeStyle=bright;g.beginPath();g.moveTo(1,0);g.lineTo(w*pr,0);g.stroke();flash(g,w*pr,0,10,.78,tone);
  g.restore();
+ const room=Math.max(1,lines.length)*188;
+ const factor=Math.min(1,(H-205)/room);
+ if(factor<1){g.translate(right?w*(1-factor):0,-94*(1-factor));g.scale(factor,factor)}
  let bottom=-94;
  for(const v of lines){
   const family='"Microsoft YaHei UI","Microsoft YaHei",sans-serif';
@@ -781,15 +788,19 @@ function scenery(g,t,c){
  g.restore();
 }
 const story=direct.story||'ink';
-if(story==='ink')buildInk(art);
+if(story==='ink'&&!direct.sequence)buildInk(art);
+const construct=story==='build'&&!direct.sequence?makeConstruction({photo,mask,art,focus:spec.focus,bridge:direct.bridge||look,frame,radius:rx,paper,inkTone,accent,
+ source:exportPlate(photo,detail,pw,ph),id,route:direct.route,strength:direct.strength,segmented:direct.segmented,motif:direct.motif,formation:direct.formation}):null;
+const planes=story==='depth'&&!direct.sequence?depthPlanes(photo,mask,exportPlate(photo,detail,pw,ph)):null;
 // On software-only devices build one small timing map for the shot, then animate
 // its alpha. The actual painting and all foreground motifs stay at full resolution.
 function canvasFallback(plate){
- const screen=cv(),p=ctx(screen),layer=cv(),l=ctx(layer);
- const mono=id==='ink'?cv():null;
+ const screen=cv(pw,ph),p=ctx(screen),layer=cv(pw,ph),l=ctx(layer);
+ p.scale(sx,sy);l.scale(sx,sy);
+ const mono=id==='ink'?cv(pw,ph):null;
  if(mono){
   const grey=ctx(mono);
-  grey.filter='grayscale(1)';grey.drawImage(plate,0,0);
+  grey.filter='grayscale(1)';grey.drawImage(plate,0,0,pw,ph);
  }
  const w=320,h=Math.round(H*w/W),wash=cv(w,h),s=ctx(wash);
  const image=s.createImageData(w,h),pixels=image.data;
@@ -829,10 +840,10 @@ function canvasFallback(plate){
   p.fillStyle=paper;p.fillRect(0,0,W,H);
   if(t<4.48){
    l.save();l.clearRect(0,0,W,H);l.fillStyle=inkTone;l.fillRect(0,0,W,H);
-   l.globalCompositeOperation='destination-in';l.drawImage(ink,0,0);l.restore();p.drawImage(layer,0,0);
+   l.globalCompositeOperation='destination-in';l.drawImage(ink,0,0,W,H);l.restore();p.drawImage(layer,0,0,W,H);
   }
-  l.save();l.clearRect(0,0,W,H);l.setTransform(c.z,0,0,c.z,c.tx,c.ty);l.drawImage(plate,0,0,W,H);
-  if(mono&&t<5.56){l.globalAlpha=1-curve(3.51,5.56,t);l.drawImage(mono,0,0);l.globalAlpha=1}
+  l.save();l.clearRect(0,0,W,H);l.setTransform(c.z*sx,0,0,c.z*sy,c.tx*sx,c.ty*sy);l.drawImage(plate,0,0,W,H);
+  if(mono&&t<5.56){l.globalAlpha=1-curve(3.51,5.56,t);l.drawImage(mono,0,0,W,H);l.globalAlpha=1}
   if(t<6.41){
    const soft=peaks?.14:.38;
    for(let i=0;i<arrival.length;i++){
@@ -842,11 +853,11 @@ function canvasFallback(plate){
    }
    s.putImageData(image,0,0);l.globalCompositeOperation='destination-in';l.drawImage(wash,0,0,W,H);
   }
-  l.restore();p.drawImage(layer,0,0);return screen;
+  l.restore();p.drawImage(layer,0,0,W,H);return screen;
  };paint.dispose=()=>{};return paint;
 }
-const render=story==='ink'?createGlass(photo,mask):null;
-const out=cv(),g=ctx(out);g.imageSmoothingQuality='high';
+const render=story==='ink'&&!direct.sequence?createGlass(exportPlate(photo,detail,pw,ph),mask):null;
+const out=cv(pw,ph),g=ctx(out);g.scale(sx,sy);g.imageSmoothingQuality='high';
 let overlay,mapClock;
 function configure(lines,settings){
  direct=settings;voices=lines;spec.end=direct.end||spec.end;
@@ -856,12 +867,23 @@ function configure(lines,settings){
 configure(voices,direct);
 function draw(time){
  const t=mapClock(time);
- let cam=camera(t);
- if(render){
+ let cam=camera(t),nudge;
+ // The camera nudge is applied before the scenery. Captions, stickers and the
+ // Codex meter stay anchored to the physical screen.
+ g.save();
+ if(direct.voiceCut&&story!=='cue'&&!direct.sequence){
+  const fit=(x,y,z)=>({z,tx:clamp(W/2-z*x,W-W*z,0),ty:clamp(H/2-z*y,H-H*z,0)});
+  const blend=(a,b,z)=>({z:a.z+(b.z-a.z)*z,tx:a.tx+(b.tx-a.tx)*z,ty:a.ty+(b.ty-a.ty)*z});
+  const c=dialogueCam({tx:0,ty:0,z:1},{...direct,time},frame,direct.secondary||look,fit,blend);
+  nudge=c;g.translate(c.tx,c.ty);g.scale(c.z,c.z)
+ }
+ if(direct.sequence)cam=direct.sequence.draw(g,time,{W,H,time,cues:direct.cues,rhythm:direct.rhythm,end:direct.end,accent,strength:direct.strength});
+ else if(construct)cam=construct(g,t);
+ else if(render){
   if(t<4.48)trace(t,cam);
-  g.drawImage(render(t,cam),0,0);
- }else cam=renderStory(g,photo,t,cam,story,frame,spec.focus,direct.secondary||look,rx,accent,detail);
- finish(g,t,cam,time);
+  g.drawImage(render(t,cam),0,0,W,H);
+ }else cam=renderStory(g,photo,t,cam,story,frame,spec.focus,direct.secondary||look,rx,accent,detail,{...direct,time,planes});
+ g.restore();finish(g,t,nudge?{...cam,nudge}:cam,time);
 }
-return {out,draw,spec,W,H,configure,dispose(){render?.dispose();out.width=out.height=1}};
+return {out,draw,spec,W,H,configure,dispose(){render?.dispose();planes?.release();out.width=out.height=1}};
 }

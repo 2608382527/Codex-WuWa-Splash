@@ -2,23 +2,27 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://act-api-takumi-static.mihoyo.com https://api.openverse.org https://live.staticflickr.com https://collectionapi.metmuseum.org https://images2.metmuseum.org https://upload.wikimedia.org https://thumb.wikimedia.org https://commons.wikimedia.org https://api.tatoeba.org; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data: https://raw.githubusercontent.com https://api.github.com https://act-upload.mihoyo.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://act-api-takumi-static.mihoyo.com https://api.openverse.org https://live.staticflickr.com https://collectionapi.metmuseum.org https://images2.metmuseum.org https://upload.wikimedia.org https://thumb.wikimedia.org https://commons.wikimedia.org https://api.tatoeba.org https://prts.wiki https://wiki.biligame.com; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data: https://raw.githubusercontent.com https://api.github.com https://act-upload.mihoyo.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f5">
-  <meta name="description" content="将图片或 PDF 变成 Codex 启动动画。选择笔触、镜头和声音，在自己的浏览器里预览并导出视频。">
-  <title>潮绘 · Codex 启动动画工坊</title>
-  <link rel="icon" type="image/svg+xml" href="./art/mark.svg">
-  <link rel="stylesheet" href="./studio.css?v=studio4">
-  <link rel="stylesheet" href="./voices/voices.css?v=director3">
-  <link rel="stylesheet" href="./workbench.css?v=studio4">
-  <link rel="stylesheet" href="./storyboard.css?v=director3">
-  <link rel="stylesheet" href="./timeline.css?v=director3">
-  <link rel="stylesheet" href="./motion-preview.css?v=atelier1">
-  <link rel="stylesheet" href="./recent.css?v=atelier1">
-  <link rel="stylesheet" href="./atelier.css?v=atelier1">
-  <link rel="stylesheet" href="./sources.css?v=director3">
-  <link rel="stylesheet" href="./director.css?v=director3">
+  <meta name="description" content="用图片或 PDF 制作二次元开场。可一键成片，也能逐物描绘、编排多图故事和角色对白。本机最高导出 4K 视频，支持 Codex 启动包。">
+  <title>潮绘 · 二次元开场动画工坊</title>
+  <link rel="icon" type="image/png" href="./art/tide.png">
+  <link rel="stylesheet" href="./studio.css?v=anime1">
+  <link rel="stylesheet" href="./voices/voices.css?v=anime1">
+  <link rel="stylesheet" href="./workbench.css?v=anime1">
+  <link rel="stylesheet" href="./storyboard.css?v=anime1">
+  <link rel="stylesheet" href="./timeline.css?v=anime1">
+  <link rel="stylesheet" href="./motion-preview.css?v=anime1">
+  <link rel="stylesheet" href="./recent.css?v=anime1">
+  <link rel="stylesheet" href="./atelier.css?v=anime1">
+  <link rel="stylesheet" href="./sources.css?v=anime1">
+  <link rel="stylesheet" href="./director.css?v=anime1">
+  <link rel="stylesheet" href="./anime-shots.css?v=anime1">
+  <link rel="stylesheet" href="./stickers.css?v=anime1">
+  <link rel="stylesheet" href="./companion.css?v=anime1">
+  <link rel="stylesheet" href="./anime.css?v=anime1">
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -45,8 +49,8 @@
   <header class="top">
     <div class="wrap top-inner">
       <div class="brand">
-        <img src="./art/mark.svg" alt="" width="44" height="44">
-        <strong>潮绘</strong><span>Codex 启动动画工坊</span>
+        <img src="./art/tide.webp" alt="" width="44" height="44">
+        <strong>潮绘</strong><span>二次元开场动画工坊</span>
       </div>
       <nav aria-label="帮助与项目">
         <button id="watchReels">作品展映</button>
@@ -67,9 +71,23 @@
           <h1 id="title" aria-live="polite">二月 · 向春而行的午后</h1>
           <select id="page" aria-label="PDF 页码" hidden></select>
           <div class="import-group">
-            <button id="browseImages" aria-haspopup="dialog"><img width="32" height="23" alt="" src="./art/open/wave-thumb.jpg">灵感图库</button>
+            <button type="button" id="fastCreate" title="在本机识别主体，自动设计并生成完整 MP4"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>AI 一键生成</button>
+            <button id="browseImages" aria-haspopup="dialog"><img width="32" height="23" alt="" src="./reels/cal06-thumb.jpg">灵感图库</button>
             <label class="import"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>导入图片<input id="images" multiple type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" aria-label="导入一张或多张图片、PDF"></label>
           </div>
+        </div>
+        <div id="quickLine">
+          <details id="quickPreferences">
+            <summary>一键选项 <span id="quickBadge">自动编排 · 原声</span></summary>
+            <div class="quick-form">
+              <div class="line"><b>懒人模式</b><span>本机合成</span></div>
+              <label>画面<select id="quickDesign"><option value="auto">按构图设计</option><option value="build">逐物成画</option><option value="depth">2.5D 景深</option><option value="manga">三格漫画</option><option value="same">保留我的镜头</option></select></label>
+              <label>声音<select id="quickAudio"><option value="auto">空白时配两句角色原声</option><option value="keep">沿用声音设置</option><option value="none">静音</option></select></label>
+              <label>贴纸<select id="quickStickers"><option value="keep">保留已有贴纸</option><option value="one">添一个表情</option><option value="many">贴纸派对</option></select></label>
+              <p class="hint">识别和导出在本机完成。首次分层需约 27 MB，自动对白按需读取一支成片。除非选择静音，已有对白优先。清晰度跟随导出设置。</p>
+            </div>
+          </details>
+          <span id="quickHint">导入后，一键完成构图、运镜和配音</span>
         </div>
         <section id="gallery" aria-label="鸣潮原声开场欣赏">
           <div id="cinema">
@@ -89,8 +107,8 @@
             </div>
           </div>
           <div class="line shelf-head">
-            <h2>作品展映</h2>
-            <button id="moreFilms" aria-haspopup="dialog">本地片库与更多作品 <span aria-hidden="true">↗</span></button>
+            <h2>作品展映 <small>20 支原声</small></h2>
+            <button id="moreFilms" aria-haspopup="dialog">全部作品与片库 <span aria-hidden="true">↗</span></button>
           </div>
           <div id="shelf" role="group" aria-label="选择一支开场">
             <button data-reel="cal02" data-voice="爱弥斯" data-time="10.15" aria-pressed="true" aria-label="二月 · 向春而行的午后">
@@ -132,13 +150,14 @@
             <div class="tools"><button id="gridSwitch" aria-pressed="false" title="三分线与字幕安全区，只在编辑时显示">辅助线</button><button id="stillFrame" title="保存画面为 PNG">存帧</button><button id="undo" title="撤销编辑 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="loop" aria-pressed="false" title="循环播放">循环</button></div>
           </div>
           <div id="storyboard"></div>
+          <div id="storyMix" hidden></div>
           <div id="dialogueTrack"></div>
           <div class="demoAudio" hidden id="demoAudio"><span id="sampleState" role="status"></span><button id="loadVoice">载入示例原声</button></div>
         </div>
         <section class="tray" hidden aria-label="切换原画">
           <div class="line tray-top">
             <h2>素材</h2>
-            <span class="drop-hint">可拖入多张图片，逐张编辑</span>
+            <span class="drop-hint">多选图片，可合成一支短片</span>
             <div class="tray-actions">
               <button id="example">试用二月示例</button>
               <button id="remove" title="移除当前素材"><svg class="icon " aria-hidden="true"><use href="#i-trash"/></svg>移除</button>
@@ -157,13 +176,10 @@
         </div>
         <div id="recent"></div>
         <section class="discover" aria-label="素材来源">
-          <div class="line"><h2>从图库开始</h2><button class="small-link" id="seeImages">搜索更多图片 ↗</button></div>
-          <div class="discover-grid">
-            <button data-pick="0"><img loading="lazy" alt="" src="./art/open/wave-thumb.jpg"><span>神奈川冲浪里<small>葛饰北斋</small></span></button>
-            <button data-pick="1"><img loading="lazy" alt="" src="./art/open/fuji-thumb.jpg"><span>甲州三坂水面<small>葛饰北斋</small></span></button>
-            <button data-pick="2"><img loading="lazy" alt="" src="./art/open/minobu-thumb.jpg"><span>身延川里不二<small>葛饰北斋</small></span></button>
-          </div>
-          <div class="dl-note">大都会艺术博物馆开放馆藏 · CC0　可用作底图或叠加到分镜中。</div>
+          <div class="line"><h2>从图库开始</h2><button class="small-link" id="seeImages">看全部封面 →</button></div>
+          <div class="show-filters" id="featuredTabs" role="group" aria-label="展映作品分类"></div>
+          <div id="featuredCards"></div>
+          <div class="dl-note show-more"><span>选一张封面开始设计，或播放有声成片。</span><button id="allReels" class="small-link">全部 20 支</button></div>
         </section>
       </section>
     </main>
@@ -178,12 +194,17 @@
         </div>
         <div class="panes">
         <section class="panel templates" id="looks">
+          <details id="promptMaker"><summary><span>描述想要的效果</span><small>生成模板</small></summary><div id="promptPane"></div></details>
           <div class="line"><h2>为这张图设计</h2><button id="comparePlans" class="small-link" aria-haspopup="dialog">并排对比</button><button id="shufflePlans"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>换一组</button></div>
           <button class="composition-note" id="reviewPhoto"><span id="layoutType"></span><span id="layoutHint"></span><span aria-hidden="true">›</span></button>
           <div id="proposals" aria-label="三套镜头方案"></div>
           <div class="line ideaFoot"><span id="planNote"></span><button id="tryPlan">试看方案</button></div>
           <div class="storyHeader line"><h3>开场方式</h3><button id="myRecipes" class="small-link" aria-haspopup="dialog">我的模板</button></div>
+          <div id="storyTabs" aria-label="开场分类" role="group"></div>
           <div id="storyChoice" role="group" aria-label="开场方式"></div>
+          <div id="openingBar"><span id="openingInfo"></span><button id="motionHelp" class="small-link" type="button">看预演</button></div>
+          <div id="depthAdjust" hidden><label for="depthStrength">景深强度</label><input id="depthStrength" min="0" max="100" type="range" value="58"><output id="depthLabel">58%</output><button id="depthAI">AI 分离主体</button></div>
+          <label class="camera-sound"><input type="checkbox" id="voiceCut">对白驱动镜头 <small>跟随起音切景</small></label>
           <div id="analysis"><span id="tone"></span><button id="useTip"></button></div>
           <div class="paletteRow"><div id="swatches" aria-label="提取的画面配色"></div><label><input type="checkbox" id="matchColor" checked>让光效跟随原图</label></div>
           <div class="split"></div>
@@ -201,13 +222,20 @@
             <p id="composeBody"></p><p id="composeInfo"></p>
             <button id="inspectMore" class="small-link">分析并分离主体</button>
           </div>
+          <div id="pathStudio"><div class="line"><b>绘制顺序</b><button id="useBuild" class="small-link">使用逐物成画</button></div>
+            <div id="stepsView"></div>
+            <p class="hint" id="drawHint">点击前三格，再点原画改变位置。可以先定物件，再选接笔点和主体。</p>
+            <div class="line"><label for="formation">物件成形</label><select id="formation"><option value="auto">依画面决定</option><option value="seam">沿轮廓接笔</option><option value="facets">拼合色块</option><option value="values">由暗塑形</option><option value="rim">逆光勾边</option></select></div>
+            <p class="hint" id="formationDetail"></p>
+            <div class="line"><label for="backRoute">背景入画</label><select id="backRoute"><option value="auto">依画面决定</option><option value="tide">水纹扩散</option><option value="branch">花枝向上</option><option value="curtain">雨帘垂落</option><option value="spark">亮处先显</option></select></div>
+          </div>
           <div class="finder"><canvas id="detail" width="300" height="180"></canvas><div><strong id="startLabel">自动取景</strong><button id="altShot">换一个起点 ↗</button></div></div>
           <button id="adjust">在画面上调整</button>
           <div class="line">
             <b>调整位置</b>
             <div class="segments" role="group" aria-label="选择要设置的位置">
               <button id="ink" aria-pressed="true"><svg class="icon " aria-hidden="true"><use href="#i-pen"/></svg>落笔点</button>
-              <button id="subject" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#i-focus"/></svg>主体</button><button id="secondary" aria-pressed="false" hidden>第二机位</button>
+              <button id="bridge" aria-pressed="false">接笔点</button><button id="subject" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#i-focus"/></svg>主体</button><button id="secondary" aria-pressed="false" hidden>第二机位</button>
             </div>
           </div>
           <p class="hint" id="locationHint">在原画上点选想先画出的细节。</p>
@@ -230,7 +258,7 @@
             <button id="voiceHelp" aria-haspopup="dialog">语音包指南</button>
             <label class="switch"><input id="audio" type="checkbox" role="switch" aria-label="开启声音与字幕"><span></span></label>
           </div>
-          <p id="voiceIntro" class="hint">按画面推荐两句对白。想用真人旁白，点下方扩展语音库在线搜索。</p>
+          <p id="voiceIntro" class="hint">按画面推荐对白。可搜动漫角色原声、导入自己的录音，或选择真人旁白。</p>
           <div class="voices">
             <div id="voicePicker"></div>
             <div class="form-row">
@@ -251,21 +279,36 @@
               </div>
               <input id="text1" type="text" maxlength="48" placeholder="第二句字幕（选填）" aria-label="第二句字幕">
             </div>
+            <div id="extraLines"></div>
+            <div class="voice-add"><button type="button" id="moreDialogue">＋ 添加一句</button><label>批量选录音<input type="file" multiple id="multiVoice" hidden accept="audio/*,.wav,.ogg,.mp3,.m4a,.flac"></label></div>
             <label class="trim-row"><input type="checkbox" id="trimSilence">跳过录音首尾空白 <output id="trimInfo"></output></label>
-            <p class="hint">默认在收笔后依次播放，可拖到 0 秒或叠音。原录音合计最多 16 秒，跳过空白不会改写原文件。</p>
+            <p class="hint">最多 8 句，可从 0 秒开始，支持删减、拖动与叠音。单段最长 16 秒，导出上限 45 秒。</p>
           </div>
         </section>
         <section class="panel output" id="output" hidden>
           <h2>导出设置</h2>
           <div class="form-row">
             <select id="size" aria-label="输出画幅与分辨率">
-              <option value="1920x1080">16∶9 · 1080p</option>
+              <optgroup label="横屏">
+              <option value="1920x1080" selected>16∶9 · 1080p</option>
+              <option value="2560x1440">16∶9 · 2K QHD</option>
+              <option value="3840x2160">16∶9 · 4K UHD</option>
               <option value="1920x1200">16∶10 · 1200p</option>
               <option value="2520x1080">21∶9 · 1080p</option>
               <option value="1280x720">16∶9 · 720p</option>
+              </optgroup><optgroup label="手机竖屏">
+              <option value="1080x1920">9∶16 · 1080p</option>
+              <option value="1440x2560">9∶16 · 2K QHD</option>
+              <option value="2160x3840">9∶16 · 4K UHD</option>
+              </optgroup><optgroup label="方形">
+              <option value="1080x1080">1∶1 · 1080</option>
+              <option value="1440x1440">1∶1 · 1440</option>
+              <option value="2160x2160">1∶1 · 2160</option>
+              </optgroup>
             </select>
             <select id="fps" aria-label="帧率"><option value="30">30 帧 / 秒</option><option value="60">60 帧 / 秒</option></select>
           </div>
+          <p id="resHint" class="hint"></p>
           <select id="format" aria-label="导出格式">
             <option value="mp4">MP4 视频</option>
             <option value="zip">Codex 启动包 · ZIP</option>
@@ -319,36 +362,30 @@
   <dialog id="manual" aria-labelledby="manualTitle">
     <div class="line"><h2 id="manualTitle">使用指南</h2><button id="closeGuide" autofocus title="关闭" aria-label="关闭使用指南"><svg class="icon " aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="manual-body">
-      <h3>先试一次</h3>
-      <p>首页使用二月公开成片的封面局部，可直接改起点、选模板、调时间和生成视频。两句原声从这支成片按需读取，约 19 MB，节省流量模式可手动载入。点击「作品展映」能看完整原片。</p>
-      <p>每张图有三套构图，可换一组。点缩略图定位到分镜，点名称旁的勾选框多选，按 Shift 连选，Ctrl 或 ⌘ 追加。连播只预览选段，生成时始终保留完整视频。按住「看原图」可临时对比。点击「专业」可在镜头面板里控制速度和粒子密度。</p>
-      <p>拖动任一对白，可从 0 秒开始，自由调整先后顺序。两段可叠音，字幕分行显示。展开时间轴可以微调音量、淡入淡出和字幕偏移，也可选择自动错开。跟随声音会分析停顿与音量变化，轻调相近的显色和运镜节拍，不改录音原速。</p>
-      <h3>从图库开始</h3><p>「灵感图库」里可以直接选公版作品，也可以搜索 Openverse 或大都会艺术博物馆的在线资源。支持从 GitHub 公开文件页和指定图库直链导入。载入前请核对来源页。外部图库可能限流或不允许读取图片，届时可用精选图或自己有权使用的图片。图片可以用作底图，也能作为图层。</p>
-      <h3>从设计到分镜</h3><p>「并排对比」可同步查看 3 组方案的 12 个关键画面。在「开场方式」切换描线、一镜漫游、双窗合流或光圈。分镜多选后进入「图层」叠图或加动效。锁定保护附加层，调整基础模板、机位、配音和全片参数仍会影响全片。「我的模板」可保存到浏览器或导出不含个人素材的 JSON。</p>
-      <p>叠图后在「运动」选「自定起点与终点」。切换两端，分别设置位置、宽度和旋转，再点「试看这一段」。多选不连续的镜头，每段会独立播放同一段动作。</p>
-      <p>「辅助线」在预览时显示三分线与字幕安全区。暂停时用逗号、句号逐帧查看，按「存帧」下载 PNG。可在导出面板另存 SRT 和素材出处。</p>
-      <h3>本机制作</h3>
-      <p>可以粘贴图片。画面阶段按钮能跳到落笔、显色、转景和片尾，空格键控制播放。用 Ctrl+Z 撤销模板、范围或镜头变更，Ctrl+Shift+Z 重做。在画布上用方向键微调，按住 Shift 加快。</p>
-      <p>智能取景分析轮廓、颜色和视觉重心。可换一个落笔点，或手动点画面微调。点击 AI 分离主体会按需下载模型并在浏览器里运行。查看蒙版检查发丝和道具。点「修边」补回主体或擦除背景。结果不理想可关闭分层，随时恢复原来的效果。</p>
-      <h3>鸣潮原声开场</h3>
-      <p>选中二月、十一月或《泡影的梦》，再点封面播放有声成片。动画模板用于你导入的图片。制作中可以点「作品展映」，通过「返回我的作品」继续编辑。</p>
-      <h3>从原画到开场</h3>
-      <ol>
-        <li>导入一张或多张图片，也可以直接拖到画布。PDF 可选择页码。选择素材后，点击模板试不同风格。</li>
-        <li>打开「镜头」，点击「落笔点」，在画面上选一处细节，例如手中的纸鹤。切到「主体」，再点镜头要带到的人物。可拖动标记调整位置。</li>
-        <li>在「声音」里选择游戏、角色和台词。游戏原声请导入获准录音。想直接用真人声音，打开「扩展语音库」，选择「开放普通话」，或点「在线搜短句」。可拖动两个片段改变时间。只填文字时会生成无声字幕。</li>
-        <li>多图可分别设置镜头，批量生成会将每张选定页面的独立 MP4 打包，录音和字幕共用。点击播放检查画面。选择画幅和帧率，点击生成，再下载 MP4 或 Codex 启动包。若设备编码失败，请尝试新版桌面 Chrome 或 Edge，选择 720p 和 30 帧。</li>
-      </ol>
-      <h3>在 Windows 上使用</h3>
+      <section id="pictureGuide" aria-label="图文操作演示"></section>
+      <details class="help-more"><summary>图片来源、更多操作与快捷键</summary>
+      <h3>从成片开始</h3>
+      <p>首页用二月公开成片的封面局部，可直接编辑。两句原声按需从该片读取，约 19 MB。想听其他作品，点「作品展映」。在「灵感图库」可挑选 20 支作品的封面，搜索角色、台词、月份或细节。选「二次元站点」可访问壁纸、画集和视频来源。</p>
+      <p>也能导入 PNG、JPG、WebP、SVG、PDF，可直接粘贴图片。外部站点有时会限流或禁止跨站读取。请先核对来源，选用自己有权使用的素材。</p>
+      <h3>构图与声音</h3>
+      <p>每张图可看三组方案。用「并排对比」查看三个版本的分镜。为画面分层时，模型首次按需下载约 27 MB，优先在本机显卡运行。模型没有识别出道具时，检查蒙版，点「修边」补回或擦除。低性能设备可关掉分层，回到轮廓模式。</p>
+      <p>站内可听 20 支成片的 40 句原声。想补充录音，进入「扩展语音库」搜索或加入语音包。只填文字会生成无声字幕。用「精调」控制每句音量、淡入淡出和字幕偏移。对白总长最多 40 秒，启动包需控制在 19.5 秒内，较长的作品请选 MP4。</p>
+      <h3>做细节调整</h3>
+      <p>Shift 连选分镜，Ctrl 或 ⌘ 追加。锁定只保护附加图层。导出始终保留全片。在「运动」选起点和终点可以设计贴纸路径。「我的模板」可保存到本机，或导出不含素材的 JSON 文件。</p>
+      <p>空格播放或暂停，逗号、句号逐帧查看。用方向键微调位置，按住 Shift 加快。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。点「辅助线」查看字幕安全区，点「存帧」保存画面。导出面板可另存字幕和素材出处。</p>
+      <p>多图可以合成一支，也可以回到单图批量导出独立 MP4。如果设备无法编码，建议在新版桌面 Chrome 或 Edge 中先试 720p、30 帧。</p>
+      </details>
+      <details class="help-more"><summary>把成片用作 Windows 上的 Codex 开场</summary>
       <p>下载并完整解压<a href="https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">潮绘 Windows x64 便携版</a>。生成后，如果出现「加入本机潮绘」，请选中含 <code>CodexSplash.exe</code> 和 <code>Web</code> 的目录。也可以下载启动包，按包内说明导入，保留已有作品。</p>
       <p>运行 <code>PlayAll.exe</code> 预览，双击 <code>CodexSplash.exe</code> 通过潮绘启动 Codex。原来的直达入口仍可使用。</p>
-      <h3>素材和隐私</h3>
-      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。主动搜索在线图库、选择在线角色或添加语音源时，浏览器会向相应来源发送搜索词或资源请求。试听时会访问对应音频站点。图库收藏与个人模板均保存在本机，首页示例来自已公开的三支成片。需要在同一设备和浏览器继续时，可以主动暂存最近 3 份草稿，每份不超过 50 MB，有效期 24 小时。第 4 次暂存会替换最早的一份。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p>
+      </details>
+      <details class="help-more"><summary>素材、隐私与草稿保留时间</summary>
+      <p>你导入的图片和录音只在自己的浏览器中处理，生成视频不需要登录或使用 Codex 额度。主动搜索在线图库、选择在线角色或添加语音源时，浏览器会向相应来源发送搜索词或资源请求。试听时会访问对应音频站点。图库收藏与个人模板均保存在本机，首页示例来自已公开的 20 支成片。需要在同一设备和浏览器继续时，可以主动暂存最近 3 份草稿，每份不超过 50 MB，有效期 24 小时。第 4 次暂存会替换最早的一份。网页关闭后到期的草稿将在下次打开时清理。共享电脑上请及时清空暂存。浏览器可能提前清理数据，重要的成片请下载保存。</p></details>
     </div>
   </dialog>
   <dialog id="voicesGuide" aria-labelledby="voiceTitle">
-    <div class="line"><h2 id="voiceTitle">两句中文原声</h2><button data-close aria-label="关闭">✕</button></div>
-    <div class="manual-body"><h3>鸣潮</h3><p>从<a href="https://github.com/xiyunyun/wuwa_full_character_voice_share/releases/tag/0.1" target="_blank" rel="noopener">源项目下载 voices.zip</a>，约 135 MiB。开启声音后选「鸣潮」，直接导入原 ZIP。只读取选中的对白。请遵守源站的个人使用和分发要求。</p>
+    <div class="line"><h2 id="voiceTitle">角色原声与多句对白</h2><button data-close aria-label="关闭">✕</button></div>
+    <div class="manual-body"><h3>先听一句</h3><p>在「扩展语音库」选择「在线搜短句」，搜索角色、台词或作品。先试听，再替换前两句或追加到时间轴。站内原声取自已公开的有声成片，其他资源以每张卡片的标记为准。</p><h3>鸣潮</h3><p>从<a href="https://github.com/xiyunyun/wuwa_full_character_voice_share/releases/tag/0.1" target="_blank" rel="noopener">源项目下载 voices.zip</a>，约 135 MiB。开启声音后选「鸣潮」，直接导入原 ZIP。只读取选中的对白。请遵守源站的个人使用和分发要求。</p>
     <h3>崩坏：星穹铁道</h3><p>从<a href="https://www.miyoushe.com/sr/wiki/content/2674/detail" target="_blank" rel="noopener">开拓者笔记</a>按角色读取中文语音目录。选角色后点击两句各自的原声链接，将有权使用的录音保存到本机，保持原文件名，一起拖入匹配区。多于两段时可在选好角色后用「导入语音包」一次选择多段原文件，按文件名匹配台词。</p>
     <h3>想直接用人声</h3>
     <p>点「扩展语音库 → 开放普通话」，选启程、风景或日常。工坊会按画面从 12 句真人朗读中选两句。也可以在「在线搜短句」搜普通话或打开日语精选，试听后点加入，再调换顺序。使用日语录音时，分享作品请附上导出区的署名文件并注明改动。</p>
@@ -375,7 +412,7 @@
   </dialog>
   <dialog id="library" aria-labelledby="libTitle">
     <div class="line"><h2 id="libTitle">作品片库</h2><button data-close aria-label="关闭">✕</button></div>
-    <div class="manual-body"><div id="reelList"></div>
+    <div class="manual-body"><div id="reelFilters"></div><div id="reelList"></div>
       <h3>崩坏：星穹铁道 · 搭配灵感</h3>
       <p>点击下方组合载入模板和角色台词，再导入你自己的画面和录音。</p>
       <div id="railIdeas">
@@ -390,6 +427,13 @@
     </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用动画工坊。</noscript>
-  <script type="module" src="./app.mjs?v=director4"></script>
+  <dialog id="motionDialog" aria-labelledby="motionTitle"><div class="line"><h2 id="motionTitle">开场预演</h2><button data-dismiss aria-label="关闭预演">✕</button></div><div class="manual-body"><canvas id="motionScreen" width="640" height="360"></canvas><div id="motionDetail"></div><div class="line"><button id="tryAnother">换一个</button><button id="adopt" class="primary">使用这套</button></div></div></dialog>
+  <dialog id="quickProgress" aria-label="一键生成进度">
+    <div class="quick-active"><img src="./art/tide.webp" alt=""><div><small>AI 一键生成</small><h3 id="quickStatus" role="status">准备画面</h3></div></div>
+    <progress id="quickMeter" max="1"></progress><p id="quickInfo"></p>
+    <button class="muted" id="quickCancel">取消并返回编辑</button>
+  </dialog>
+  <dialog id="fastDone" aria-labelledby="fastTitle"><div class="line"><h2 id="fastTitle">开场已生成</h2><button data-dismiss aria-label="关闭成片">✕</button></div><div class="manual-body"><video controls playsinline id="fastFilm"></video><p id="autoResult"></p><div class="line"><button id="afterEdit">继续编辑</button><a id="fastSave" class="primary" download>下载 MP4</a></div></div></dialog>
+  <script type="module" src="./app.mjs?v=anime1"></script>
 </body>
 </html>

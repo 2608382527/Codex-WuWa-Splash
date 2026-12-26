@@ -1,8 +1,10 @@
 // Presentation only. The renderer and export state belong to app.mjs.
+import {setupGuide} from './guide/walkthrough.mjs?v=anime1';
 export function initUI() {
+  const showGuide=setupGuide();
   const $ = (id) => document.getElementById(id);
   const manual = $('manual');
-  $('guide').addEventListener('click', () => manual.showModal());
+  $('guide').addEventListener('click', () => {showGuide();manual.showModal();manual.scrollTop=0});
   $('closeGuide').addEventListener('click', () => manual.close());
   manual.addEventListener('click', (e) => {
     if (e.target !== manual) return;
@@ -34,12 +36,12 @@ export function initUI() {
     update();
     const subject = $('subject').getAttribute('aria-pressed') === 'true';
     const secondary = $('secondary').getAttribute('aria-pressed') === 'true';
-    $('locationHint').textContent = subject ? '点选镜头最终要带到的人物或物件。' : secondary ? '点选第二个细节。双窗会按原图的左右位置排列。' : '在原画上点选开场要看到的细节。';
+    $('locationHint').textContent = $('bridge').getAttribute('aria-pressed')==='true'?'在画面上点选与第一笔相连的部件或轮廓。':subject ? '点选镜头最终要带到的人物或物件。' : secondary ? '点选第二个细节。双窗会按原图的左右位置排列。' : '在原画上点选开场要看到的细节。';
     const playing = $('play').getAttribute('aria-pressed') === 'true';
     $('play').title = playing ? '暂停' : '播放';
   };
   const observer = new MutationObserver(sync);
-  for (const id of ['ink', 'subject', 'secondary', 'play', 'pin']) {
+  for (const id of ['ink', 'bridge', 'subject', 'secondary', 'play', 'pin']) {
     observer.observe($(id), {attributes:true, attributeFilter:['aria-pressed','data-mode','hidden']});
   }
   observer.observe($('queue'), {childList:true});

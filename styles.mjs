@@ -52,3 +52,25 @@ export const presets={
  feather:preset('羽落云端','创意','白羽随气流起伏，画面从云雾里渐显',2,'feather','feather','手绘',
    [1.46,3.11,5.55,4.02,2.13,1.39],['#e9f1ff','#354676','#b194d7','#ffccaa','#ede2ff'])
 };
+// A full layout pairs an opening with a separate atmosphere. Old recipe IDs
+// remain stable, so switching back to a saved brush or colour preset is safe.
+const editions=[
+ ['build','ink','绘本初稿','手绘一件物品，分四步让整幅图长出来','物语'],
+ ['manga','confetti','彩漫连载','斜分三格，细节与反应镜头先后合页','漫剪'],
+ ['portrait','shutter','即刻相纸','一张带白边的小相纸逐渐显影、贴满画面','物语'],
+ ['trainride','train','夏日列车','坐在电车里看窗框、电线杆和远景相对滑动','物语'],
+ ['depth','grove','林中景深','把人物从远景分开，错位推近后合焦','物语'],
+ ['bloom','spring','春樱结界','花形窗口沿画面次第绽放','物语'],
+ ['fan','wisteria','紫藤扇面','打开折扇，从每一根扇骨间看到原画','物语'],
+ ['gate','lantern','月下纸门','推开木格纸门，留一盏暖灯','物语'],
+ ['glitch','binary','深夜频道','失真的横条与扫描波重新拼出整张图','漫剪'],
+ ['slats','prism','光刃分割','八道斜切画面从两侧交错滑入','漫剪'],
+ ['starlight','meteor','星座来信','在夜幕连出星图，循亮点唤醒画面','漫剪'],
+ ['filmstrip','maple','旧日放映室','一卷胶片旋转过片，停在有故事的一帧','漫剪'],
+ ['page','butterfly','翻开的手账','翻动的纸角带出完整插画','物语'],
+ ['lake','ripple','湖心倒影','先看晃动的倒影，再看水面上的真实景色','漫剪'],
+ ['cue','aurora','应声切镜','每句对白带出一个镜头，交替呼应两处细节','漫剪']
+];
+for(const [opening,base,name,description,category] of editions){
+ presets['scene_'+opening]={...presets[base],base,opening,name,description,category};
+}

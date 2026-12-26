@@ -1,6 +1,6 @@
-import {presets} from './styles.mjs?v=studio4';
-import {stories} from './direction.mjs?v=director4';
-import {effects,motions,blends,newLayer} from './overlays.mjs?v=director4';
+import {presets} from './styles.mjs?v=anime1';
+import {stories} from './direction.mjs?v=anime1';
+import {effects,motions,blends,newLayer} from './overlays.mjs?v=anime1';
 const $=id=>document.getElementById(id);
 const key='tide.personal.v1',version='tide-recipe/1';
 const num=(x,f=0,lo=0,hi=1)=>Number.isFinite(x)?Math.max(lo,Math.min(hi,x)):f;
@@ -23,14 +23,16 @@ export function validateRecipe(s){
  let timing=null;
  if(Array.isArray(s.timing?.clips)){
   timing={v:2,beat:s.timing.beat!==false,avoid:s.timing.avoid===true,
-   clips:s.timing.clips.slice(0,2).filter(c=>c&&(c.index===0||c.index===1)).map(c=>({
-    index:c.index,start:num(c.start,null,0,21),offset:num(c.offset,0,-21,21),gain:num(c.gain,1,0,2),
+   clips:s.timing.clips.slice(0,8).filter(c=>c&&Number.isInteger(c.index)&&c.index>=0&&c.index<8).map(c=>({
+    index:c.index,start:num(c.start,null,0,44),offset:num(c.offset,0,-44,44),gain:num(c.gain,1,0,2),
     fadeIn:num(c.fadeIn,0,0,16),fadeOut:num(c.fadeOut,0,0,16)
    }))};
  }
  return {format:version,name:String(s.name||presets[s.style].name).trim().slice(0,32)||'个人模板',style:s.style,
   story:pick(stories,s.story,'ink'),ink:point(s.ink),subject:point(s.subject),
-  secondary:Array.isArray(s.secondary)?point(s.secondary):null,radius:num(s.radius,115,50,200),
+  bridge:Array.isArray(s.bridge)?point(s.bridge):null,voiceCut:s.voiceCut===true,
+  formation:['seam','facets','values','rim'].includes(s.formation)?s.formation:'auto',
+  route:['branch','curtain','spark','tide'].includes(s.route)?s.route:'auto',secondary:Array.isArray(s.secondary)?point(s.secondary):null,radius:num(s.radius,115,50,200),strength:num(s.strength,58,0,100),
   ...controls,layers,timing};
 }
 export function instantiate(recipe){

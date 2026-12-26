@@ -1,6 +1,8 @@
 // Visual composition only. Sample in original coordinates so the same framing
 // can be reused at every export resolution, including on a different page of a PDF.
+import {animeOpenings,renderAnime,dialogueCam} from './anime-camera.mjs?v=anime1';
 export const stories={
+ ...animeOpenings,
  ink:['描线显色','跟随轮廓落笔，从局部晕染到全景'],
  travel:['一镜漫游','从特写平稳移向主体，最后露出环境'],
  split:['双窗合流','两个细节分屏呼应，再合成一幅画'],
@@ -185,14 +187,14 @@ export function beatClock(rhythm,rate,penEnd){
   return Math.max(0,local*rate);
  };
 }
-export function renderStory(g,photo,t,cam,story,frame,focus,extra,radius,accent,detail){
+export function renderStory(g,photo,t,cam,story,frame,focus,extra,radius,accent,detail,options={}){
  const W=photo.width,H=photo.height;
  const ease=(a,b)=>{let u=cap((t-a)/(b-a));return u*u*(3-2*u)};
  const fit=(x,y,z)=>({z,tx:cap(W/2-z*x,W-W*z,0),ty:cap(H/2-z*y,H-H*z,0)});
  const mix=(a,b,u)=>a+(b-a)*u;
  const blend=(c,d,u)=>({z:mix(c.z,d.z,u),tx:mix(c.tx,d.tx,u),ty:mix(c.ty,d.ty,u)});
  const paint=c=>{
-  if(!detail||c.z<=1)return g.drawImage(photo,c.tx,c.ty,W*c.z,H*c.z);
+  if(!detail)return g.drawImage(photo,c.tx,c.ty,W*c.z,H*c.z);
   const x=c.tx+detail.x*c.z,y=c.ty+detail.y*c.z,w=detail.w*c.z,h=detail.h*c.z;
   // Only the padded margins need the full-frame plate. Composite transparent
   // pixels once, against the same paper colour used when preparing the image.
@@ -203,6 +205,8 @@ export function renderStory(g,photo,t,cam,story,frame,focus,extra,radius,accent,
  const full=fit(W/2,H/2,1);
  const local=fit(...focus,cap(285/radius,1.52,3.5));
  const center=fit(...frame,1.42);
+ if(Object.hasOwn(animeOpenings,story))
+  return renderAnime({g,photo,W,H,t,story,frame,focus,extra,radius,accent,paint,fit,full,local,center,mix,ease,blend,options});
  if(story==='travel'){
   const u=ease(0,3.74),v=ease(1.78,6.51);
   const x=mix(focus[0],frame[0],u),y=mix(focus[1],frame[1],u)-H*.044*Math.sin(u*Math.PI);

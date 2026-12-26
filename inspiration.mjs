@@ -1,8 +1,8 @@
-import {stories} from './direction.mjs?v=director4';
-import {presets} from './styles.mjs?v=studio4';
+import {stories} from './direction.mjs?v=anime1';
+import {presets} from './styles.mjs?v=anime1';
 const $=id=>document.getElementById(id);
 export const demoTitle='二月 · 向春而行的午后';
-export const exampleMark={ink:[.562,.34],subject:[.708,.605]};
+export const exampleMark={ink:[.562,.34],subject:[.734,.67]};
 export const sampleLines=['幽灵来到你，身，边~','一起去拯救世界吧！'];
 export const sampleSeconds=[3.69,1.41];
 
@@ -84,14 +84,14 @@ export function mountIdeas(choose){
  function generate(){
   const {spots,key}=data;
   const sequence=[...new Set([key,...(cousins[key]||['train','prism','ink']),...Object.keys(presets)])];
-  const variants=[...new Set([data.composition?.story||'ink','ink','travel','split','aperture'])];
+  const variants=[...new Set([data.composition?.story||'ink','build','manga','depth','split','lake','filmstrip','page','travel','aperture','starlight','fan','glitch','cue','ink'])];
   const rotation=turn%variants.length;
   options=[0,1,2].map(i=>{
    const k=sequence[(turn*3+i)%sequence.length];
    const ink=spots[(turn+i)%spots.length],radius=turn===0&&i===0?(data.composition?.radius||95):[95,135,185][i];
    const card=document.createElement('button'),img=document.createElement('canvas'),title=document.createElement('strong'),subtitle=document.createElement('small');
    img.width=266;img.height=162;cropTo(img,data.image,ink,radius);
-   title.textContent=presets[k].name;const story=variants[(rotation+i)%variants.length];subtitle.textContent=stories[story][0];
+   title.textContent=presets[k].name;const story=presets[k].opening||variants[(rotation+i)%variants.length];subtitle.textContent=stories[story][0];
    card.append(img,title,subtitle);
    card.title=label(ink)+' · '+presets[k].description;
    const secondary=(!turn&&!i&&data.composition?.secondary)||spots.find(p=>Math.abs(p[0]-ink[0])>.235)||data.composition?.secondary||data.primary.subject;
@@ -105,8 +105,8 @@ export function mountIdeas(choose){
   current=s;
   const {style,ink,radius}=s;
   for(const o of options)o.card.setAttribute('aria-pressed',String(s.story===o.story&&style===o.key&&String(ink)===String(o.ink)&&o.radius===radius));
-  const n=data.demo?data.spots.findIndex(p=>String(p)===String(ink)):-1;
-  const origin=(n>=0&&data.primary===exampleMark?['挥手处','发梢','樱花','牵手处'][n]:null)||label(ink);
+  const ord=data.route?.points?.findIndex(p=>String(p)===String(ink));
+  const origin=data.route?.labels?.[ord]||label(ink);
   $('planNote').textContent=presets[style].name+' · '+origin+(s.story==='ink'?'起笔':'开场');
   $('startLabel').textContent=(String(ink)===String(data.spots[0])?'自动 · ':'自选 · ')+origin;
   cropTo($('detail'),data.image,ink,radius);

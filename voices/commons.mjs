@@ -40,12 +40,13 @@ async function query(word,signal,json,audioFile){
   .sort((a,b)=>(a.text!==word)-(b.text!==word)||a.text.length-b.text.length).slice(0,12);
 }
 
-export function mountSpokenSearch({dialog,add,games,json,audioFile,pause}){
+export function mountSpokenSearch({dialog,add,games,json,audioFile,pause,search:hooks,accepts,additions}){
  const q=k=>dialog.querySelector(k),input=q('#talkTerm'),status=q('#talkNote'),list=q('#talkResults'),slots=q('#talkSelection');
- let request,playback,selected=[];
+ let request,playback,selected=[],characters,view=0;
  function stop(){
   request?.abort();request=null;
   q('#talkGo').disabled=false;
+  q('#talkAppend').disabled=!selected.length;
   if(!playback)return;
   const old=playback;playback=null;old.controller.abort();clearTimeout(old.timer);
   if(old.audio){old.audio.pause();old.audio.removeAttribute('src');old.audio.load()}
@@ -93,6 +94,8 @@ export function mountSpokenSearch({dialog,add,games,json,audioFile,pause}){
    const empty=document.createElement('span');empty.textContent=selected.length?'可以继续搜索第二句':'选择一到两句，换关键词会保留已选项';slots.append(empty);
   }
   rev.hidden=selected.length<2;apply.disabled=!selected.length;
+  q('#talkAppend').hidden=!hooks.append;
+  q('#talkAppend').disabled=!selected.length;
   apply.textContent=selected.length===2?'用这两句':'使用录音';
  }
  function rowView(row){
@@ -127,17 +130,44 @@ export function mountSpokenSearch({dialog,add,games,json,audioFile,pause}){
  }
  q('#talkGo').onclick=()=>search();
  const languages=[...dialog.querySelectorAll('#talkLanguage button')];
- languages.forEach((b,i)=>b.onclick=()=>{
-  stop();list.replaceChildren();
+ async function source(i){
+  const seq=++view;
+  stop();characters?.close();list.replaceChildren();
   languages.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
-  q('#talkChinese').hidden=!!i;q('#talkJapanese').hidden=!i;
-  if(i)search(true);else{message('试试上面的词，点击试听后再选。');input.focus({preventScroll:true})}
- });
+  q('#talkHuman').hidden=!i;q('#animeSearch').hidden=!!i;
+  q('#talkChinese').hidden=i!==1;q('#talkJapanese').hidden=i!==2;
+  if(!i){
+   const box=q('#animeSearch');
+   try{
+    if(!characters){
+     box.textContent='正在打开角色目录…';
+     const {mountDiscovery}=await import('./discovery.mjs?v=anime1');
+     if(view!==seq)return;
+     characters=mountDiscovery({box,dialog,games,additions,accepts,pause,...hooks});
+    }
+    await characters.open();
+   }catch{if(seq===view)box.textContent='无法打开角色目录，请关闭后重试。'}
+  }else if(i===2)search(true);
+  else{message('试试上面的词，点击试听后再选。');input.focus({preventScroll:true})}
+ }
+ languages.forEach((b,i)=>b.onclick=()=>source(i));
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search()}};
  for(const term of ['你好','欢迎','谢谢','出发','今天','开心']){
   q('#talkPrompts').append(action(term,()=>{input.value=term;search()}));
  }
  q('#talkReverse').onclick=()=>{selected.reverse();paint()};
+ q('#talkAppend').onclick=async()=>{
+  if(!selected.length||!hooks.append)return;
+  stop();
+  const job=request=new AbortController(),timer=setTimeout(()=>job.abort(),22000);
+  q('#talkAppend').disabled=true;
+  message('正在准备追加录音…');
+  try{
+   await hooks.append(selected.slice(),job.signal);
+   if(job===request){selected=[];paint();dialog.close()}
+  }catch(e){if(job===request)message(job.signal.aborted?'读取超时，请重试。':e.message)}
+  finally{clearTimeout(timer);if(job===request){request=null;paint()}}
+ };
  q('#talkApply').onclick=()=>{
   if(!selected.length)return;
   if(Object.keys(games).length>=24){message('请先移除暂时不用的库。');return}
@@ -147,12 +177,12 @@ export function mountSpokenSearch({dialog,add,games,json,audioFile,pause}){
  };
  const tabs=[...dialog.querySelectorAll('#voicesMode button')];
  function mode(i){
-  stop();
+  ++view;stop();characters?.close();
   q('.lib-body').hidden=!!i;
   q('.talk-panel').hidden=!i;
   tabs.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
   dialog.scrollTop=0;
-  if(i&&!q('#talkChinese').hidden)input.focus({preventScroll:true});
+  if(i)source(0);
  }
  tabs.forEach((b,i)=>b.onclick=()=>mode(i));
  dialog.addEventListener('close',()=>mode(0));

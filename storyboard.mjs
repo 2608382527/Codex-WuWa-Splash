@@ -1,8 +1,25 @@
+import {mountAnime} from './anime-palette.mjs?v=anime1';
+
 const titles = {
+  build:    ['落笔','骨架','轮廓','细节','着色','成形','主体','远景','全景','停留','余韵','片尾'],
   ink:      ['起笔','描线','显色','拉远','入画','收笔','转景','铺开','全景','停留','余韵','片尾'],
   travel:   ['近景','启程','移镜','穿行','靠近','定焦','拉远','展景','全景','停留','余韵','片尾'],
   split:    ['特写','分屏','双窗','并行','对望','靠拢','合流','展景','全景','停留','余韵','片尾'],
-  aperture: ['微光','开孔','聚焦','光圈','扩散','开幕','透光','铺开','全景','停留','余韵','片尾']
+  aperture: ['微光','开孔','聚焦','光圈','扩散','开幕','透光','铺开','全景','停留','余韵','片尾'],
+  manga:    ['开格','特写','切格','双格','并读','三格','叠印','破框','整页','停留','余韵','片尾'],
+  portrait: ['取景','对焦','快照','曝光','显影','落幅','靠近','入画','全景','停留','余韵','片尾'],
+  trainride:['启程','车窗','掠过','远眺','同行','追影','开阔','远景','抵达','停留','余韵','片尾'],
+  depth:    ['入景','前景','近移','聚焦','错层','远移','环视','纵深','全景','停留','余韵','片尾'],
+  bloom:    ['初蕾','舒瓣','盛放','花影','飞散','流转','穿花','花海','全景','停留','余韵','片尾'],
+  fan:      ['扇骨','提扇','开扇','折光','展扇','合幅','透景','入画','全景','停留','余韵','片尾'],
+  gate:     ['门缝','透光','开门','窗格','展景','移门','入室','开阔','全景','停留','余韵','片尾'],
+  glitch:   ['信号','脉冲','扫描','错色','切片','重组','回稳','定像','全景','停留','余韵','片尾'],
+  slats:    ['起刃','斜线','切入','分幅','展露','交叠','合幅','展开','全景','停留','余韵','片尾'],
+  starlight:['微星','亮点','连线','星轨','星图','闪耀','汇聚','展景','全景','停留','余韵','片尾'],
+  filmstrip:['引片','曝光','过片','分帧','连帧','选帧','放大','出框','全景','停留','余韵','片尾'],
+  page:     ['扉页','页角','翻动','纸面','展开','过页','铺平','入画','全景','停留','余韵','片尾'],
+  lake:     ['水面','初波','浮影','涟漪','映照','水纹','倒影','展景','全景','停留','余韵','片尾'],
+  cue:      ['定场','近景','聚焦','跟随','凝视','移镜','应答','转向','同框','停留','余韵','片尾']
 };
 
 // Keep the visual cuts independent of the dialogue track: moving a voice
@@ -61,7 +78,9 @@ async function contactSheet(shots, indices, ratio, render, current) {
       render(shot.frame, cell);
       ctx.drawImage(cell, x, y);
       ctx.textAlign = 'left';ctx.fillStyle = '#143b39';
-      ctx.fillText(String(i+1).padStart(2,'0')+'   '+shot.title, x, y+h+35);
+      const caption=String(i+1).padStart(2,'0')+'   '+shot.title;
+      const maxChars=Math.floor((w-112)/22);
+      ctx.fillText(caption.length>maxChars?caption.slice(0,maxChars-1)+'…':caption, x, y+h+35, w-108);
       ctx.textAlign = 'right';ctx.fillStyle = '#486661';
       ctx.fillText(shot.frame.toFixed(2)+' s', x+w, y+h+35);
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -81,7 +100,7 @@ async function contactSheet(shots, indices, ratio, render, current) {
 
 const lockIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>';
 
-export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers, onLock, onSelection}) {
+export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers, onLock, onSelection, onEffect}) {
   root.classList.add('shot-board');
   root.innerHTML = `
     <header class="sb-head">
@@ -105,6 +124,7 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
         <button type="button" class="sb-sheet" title="将所选分镜汇成一张 PNG 图片"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>分镜图 PNG</span></button>
       </div>
     </div>
+    <section class="sb-fx" aria-label="选段动效" hidden></section>
     <div class="sb-notice" role="status" hidden></div>`;
   const get = cls => root.querySelector('.sb-' + cls);
   const grid = get('grid'), watch = get('watch'), all = get('all'), none = get('none');
@@ -115,6 +135,14 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
   let locks = new Set(), exporting = false, aspect = 16/9;
   let shots = [], anchor = -1, active = -1, reviewing = false, playing = false;
   let idle = 0, delay = 0, pending = [], render, visible = true;
+  const palette = onEffect && mountAnime(get('fx'), {
+    watch, busy,
+    add(id) {
+      if (playing || reviewing) stop();
+      if (busy() || exporting) throw Error('请等画面更新后再添加动效。');
+      return onEffect(id, selection().filter(i=>!locks.has(i)));
+    }
+  });
 
   function selection() {return Array.from(selected).sort((a,b)=>a-b)}
   function allLocked() {return selected.size > 0 && selection().every(i=>locks.has(i))}
@@ -138,6 +166,8 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
     hint.textContent = !selected.size ? '勾选后可批量编辑' : locked
       ? locked + ' 镜已锁定，批量加层时跳过'
       : '连播选段不裁剪成片';
+    palette?.update({show:selected.size>0, canAdd:!allLocked()&&!exporting, reviewing});
+    if (!selected.size && palette) hint.textContent = '勾选分镜，添加动漫动效或组合';
   }
   function stopReview() {
     if (!reviewing) return;
@@ -155,6 +185,7 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
     anchor = Array.from(next).at(-1) ?? -1;
     cards.forEach(({check}, n) => check.setAttribute('aria-pressed', String(selected.has(n))));
     updateActions();
+    palette?.tip();
     onSelection?.(selection());
   }
   function mark(i, value, extend = false) {
@@ -255,6 +286,7 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
   // Give scrolling, playback and exports priority. Render only one thumbnail
   // per idle turn, never generating a second film or a second WebGL context.
   function pause() {
+    palette?.pause();
     clearTimeout(delay);
     if (idle) window.cancelIdleCallback?.(idle);
     idle = delay = 0;
@@ -319,9 +351,12 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
       canvas.width = canvas.height = 1;
     });
   }
-  function update({end, speak, starts, render: draw, ratio = 16/9, story = 'ink', locked = [], counts = []}) {
+  function update({end, speak, starts, render: draw, ratio = 16/9, story = 'ink', locked = [], counts = [], shotNames = []}) {
     pause();
     shots = shotsFor(end, speak, starts, story);
+    shots.forEach((shot,i)=>{
+      if(typeof shotNames?.[i]==='string' && shotNames[i].trim())shot.title=shotNames[i].trim();
+    });
     render = draw;
     aspect = ratio;
     locks = new Set(locked);
@@ -343,13 +378,15 @@ export function mountBoard(root, {seek, play, stop, busy = () => false, onLayers
       check.title = '勾选或取消 · Shift 连选';
       time.textContent = at;
       title.textContent = shot.title;
+      title.title = shot.title;
       if (canvas.width !== 288 || canvas.height !== Math.round(288 / ratio)) {
         canvas.width = 288;canvas.height = Math.round(288 / ratio);
       }
       cell.dataset.frame = 'pending';
     });
-    pending = cards.map((_, n) => n);
+    pending = cards.map((_, n) => n).sort((a,b)=>Number(selected.has(b))-Number(selected.has(a)));
     updateActions();
+    palette?.tip();
     sync(0, false);
   }
   clear();

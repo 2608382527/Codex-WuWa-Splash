@@ -1,7 +1,7 @@
 // Runtime fallback for a local still without an artist-prepared ink atlas.
 // Working at 960 pixels keeps the first frame independent of source resolution.
 export function traceStill(photo,profile){
- const w=960,h=Math.min(1500,Math.max(90,Math.round(w*photo.height/photo.width)));
+ const w=960,h=Math.min(1750,Math.max(90,Math.round(w*photo.height/photo.width)));
  const atlas=document.createElement('canvas');atlas.width=w;atlas.height=h;
  const g=atlas.getContext('2d',{willReadFrequently:true});
  g.drawImage(photo,0,0,w,h);

@@ -1,6 +1,6 @@
-import {stories} from './direction.mjs?v=director4';
-import {presets} from './styles.mjs?v=studio4';
-import {shotsFor} from './storyboard.mjs?v=director3';
+import {stories} from './direction.mjs?v=anime1';
+import {presets} from './styles.mjs?v=anime1';
+import {shotsFor} from './storyboard.mjs?v=anime1';
 
 const $=id=>document.getElementById(id);
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));

@@ -1,4 +1,5 @@
-import {presets} from './styles.mjs?v=studio4';
+import {works} from './reels/catalog.mjs?v=anime1';
+import {presets} from './styles.mjs?v=anime1';
 const $=id=>document.getElementById(id);
 const keys=Object.keys(presets);
 const create=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b};
@@ -8,7 +9,7 @@ export function templateStrip(onSelect){
  const pref='tide.favorite.styles';
  try{stars=JSON.parse(localStorage.getItem(pref)||'[]').filter(s=>keys.includes(s))}catch{}
  const groups=['精选',...new Set(keys.map(k=>presets[k].category)),'收藏'];
- const list=()=>group==='精选'?keys.slice(0,6):group==='收藏'?stars:keys.filter(k=>presets[k].category===group);
+ const list=()=>group==='精选'?['spring','scene_manga','scene_depth','scene_fan','scene_filmstrip','scene_lake']:group==='收藏'?stars:keys.filter(k=>presets[k].category===group);
  function render(){
   for(const b of $('categories').children)b.setAttribute('aria-pressed',b.textContent===group);
   const buttons=list().map(key=>{
@@ -17,7 +18,7 @@ export function templateStrip(onSelect){
    const icon=b.querySelector('img');
    icon.onerror=()=>{icon.hidden=true;b.classList.add('missing-thumb')};
    icon.onload=()=>{icon.hidden=false;b.classList.remove('missing-thumb')};
-   icon.src='./art/'+key+'.svg';
+   icon.src=p.opening?'./art/cards/'+p.opening+'.jpg':'./art/'+key+'.svg';
    b.querySelector('span').textContent=p.name;b.setAttribute('aria-pressed',active===key);
    b.onclick=()=>onSelect(key);return b;
   });
@@ -43,6 +44,7 @@ export function templateStrip(onSelect){
 }
 
 export const plans={
+ ...Object.fromEntries(works.map(w=>[w.id,[w.style,'从'+w.note+'起笔，带出《'+w.title+'》的全景。']])),
  cal02:['spring','从挥手的指尖起笔，让樱花沿着手势铺开。'],
  cal11:['rain','先勾出伞骨，借伞沿落下的雨丝带出红枫。'],
  bubble:['ripple','从泡泡里的高光开始，让水纹推开背景。']
@@ -78,16 +80,6 @@ export function helpers({pick,show,pause,apply}){
  };
  movie.onended=()=>{if(pos+1<local.length)use(pos+1)};
  $('library').onclose=()=>{release();local=[];$('localList').replaceChildren()};
- const cards=Array.from($('shelf').children);
- for(const card of cards){
-  const [key,idea]=plans[card.dataset.reel];
-  const row=document.createElement('div'),poster=card.querySelector('img').cloneNode();
-  const title=card.getAttribute('aria-label');
-  const b=create(title+'  ·  '+card.dataset.time+'s',()=>{$('library').close();show(card);$('listen').click()});
-  const note=document.createElement('small');note.textContent=idea;b.append(note);
-  const choose=create('用同款',()=>{$('library').close();apply(key);pick()});
-  row.append(poster,b,choose);$('reelList').append(row);
- }
 }
 
 // A tiny colour / edge survey. Positions stay in source coordinates; no

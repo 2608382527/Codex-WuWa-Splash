@@ -1,3 +1,7 @@
+import {works} from './reels/catalog.mjs?v=anime1';
+import {guides} from './art/guides/links.mjs?v=anime1';
+import {presets} from './styles.mjs?v=anime1';
+
 // Full-size files enter the existing local file workflow. Nothing from the
 // active project (including file names or image features) is sent to a provider.
 const $el=(tag,cls='',text='')=>{
@@ -6,6 +10,28 @@ const $el=(tag,cls='',text='')=>{
 const met='https://collectionapi.metmuseum.org/public/collection/';
 const ov='https://api.openverse.org/v1/images/';
 const sourcePage=id=>'https://www.metmuseum.org/art/collection/search/'+id;
+const covers=works.map(work=>({
+  id:'film-'+work.id,work,thumb:'./reels/'+work.id+'-thumb.jpg',full:'./reels/'+work.id+'.jpg',
+  credit:{title:work.title,author:'《鸣潮》',source:'潮绘 · 公开成片封面',
+    url:'https://github.com/2608382527/Codex-WuWa-Splash',license:'成片展示，原画与角色权利归原权利方'}
+}));
+const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·：:！!？?。~，,、]/g,'');
+const terms=new Map([...covers,...guides].map(item=>{
+  const {work:w,credit:c,series}=item;
+  const alias=series==='崩坏：星穹铁道'?'崩铁 星铁 HSR Honkai Star Rail':series==='原神'?'Genshin':series==='绝区零'?'ZZZ':
+    w||series==='鸣潮'?'鸣潮 Wuthering Waves WuWa':'动漫 动画';
+  const words=w?[w.title,w.speaker,w.label,w.group,w.note,presets[w.style]?.name,w.style,...w.lines.map(x=>x.text),
+    w.group==='月历'?Number(w.id.slice(3))+'月':'']:[series,item.kind,c.title,c.source,item.terms];
+  return [item.id,[alias,...words].map(normalize)];
+}));
+function match(item,query){
+  const words=terms.get(item.id);
+  return query.trim().split(/\s+/).every(term=>{
+    const needle=normalize(term);
+    if(item.work&&/^([一二三四五六七八九十]+|\d+)月$/.test(needle))return words.includes(needle);
+    return words.some(w=>w.includes(needle));
+  });
+}
 const builtin=[
   [45434,'wave','神奈川冲浪里',3859,2594],
   [54868,'fuji','甲州三坂水面',3834,2516],
@@ -89,7 +115,7 @@ function fromMet(r){
 const favoriteKey='tide.open-art.v1';
 function validFavorite(card){
   // Treat persisted URLs just like new network data.
-  const local=builtin.find(item=>item.id===card?.id);
+  const local=[...builtin,...covers,...guides].find(item=>item.id===card?.id);
   if(local)return local;
   const c=card?.credit;
   if(!c||!['CC0 1.0','PDM 1.0'].includes(c.license)||adult.test(c.title))return;
@@ -98,7 +124,8 @@ function validFavorite(card){
   }else if(/^ov-[0-9a-f-]{36}$/i.test(card.id)){
     if(!allowed(c.url,links)||!allowed(card.full,hosts)||card.thumb!==(commonsThumb(card.full)||ov+card.id.slice(3)+'/thumb/'))return;
   }else return;
-  return card;
+  // Do not let a hand-edited storage object masquerade as an in-app reel.
+  return {id:card.id,full:card.full,thumb:card.thumb,width:+card.width,height:+card.height,credit:c};
 }
 function favorites(){
   try{return JSON.parse(localStorage.getItem(favoriteKey)||'[]').slice(0,60).map(validFavorite).filter(Boolean);}
@@ -177,7 +204,7 @@ function localFile(item){
   }
   return localFiles.get(item.id);
 }
-const names={local:'本地精选',open:'Openverse',met:'大都会',stars:'收藏',direct:'从链接导入'};
+const names={anime:'鸣潮作品',guides:'二次元站点',local:'浮世绘',open:'Openverse',met:'大都会',stars:'收藏',direct:'从链接导入'};
 const prompts={met:['葛饰北斋','歌川广重','富士山','浮世绘','水墨','雪景'],open:['樱花','星空','山水','秋叶','蝴蝶','海浪']};
 export function mountSources({onUse}){
   const box=$el('dialog');box.id='artLibrary';
@@ -198,6 +225,10 @@ export function mountSources({onUse}){
         <button>搜索</button>
       </form>
       <div class="al-quick"><div class="al-chips"></div><label><input type="checkbox"> 仅 PNG</label></div>
+      <div class="al-filters" hidden>
+        <div class="al-categories" role="group" aria-label="分类筛选"></div>
+        <select class="al-series" aria-label="筛选角色或作品"></select>
+      </div>
       <form class="al-direct" autocomplete="off" hidden>
         <div class="al-address">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14 14 10M9 7l3-3a5.7 5.7 0 1 1 8 8l-3 3M15 17l-3 3a5.7 5.7 0 1 1-8-8l3-3"/></svg>
@@ -209,12 +240,28 @@ export function mountSources({onUse}){
         <p class="al-info">点导入才会访问来源，不经代理。请勿粘贴密码、私有令牌或带参数的链接。项目会记录原始出处。</p>
       </form>
       <div class="al-status"><p role="status"></p><button class="al-again">刷新</button></div>
+      <section class="al-screen" hidden aria-label="成片预览">
+        <div class="al-nav">
+          <button class="al-back">← 返回图库</button>
+          <span class="al-order"></span>
+          <button class="al-prev">上一支</button><button class="al-next">下一支</button>
+        </div>
+        <div class="al-player">
+          <video controls playsinline preload="none"></video>
+          <div class="al-about">
+            <p class="al-film-label"></p><h3></h3>
+            <p class="al-film-note"></p><div class="al-lines"></div>
+            <button class="al-take"></button>
+            <p class="al-info">导入成片截图时可能保留原字幕和进度条。原声仅用于成片预览。</p>
+          </div>
+        </div>
+      </section>
       <div class="al-grid"></div>
       <div class="al-pages"><button>上一页</button><span></span><button>下一页</button></div>
       <div class="al-wall"><strong>找壁纸</strong>
-        <a href="https://wiki.kurobbs.com/mc/item/1569116382934994944" target="_blank" rel="noopener noreferrer">鸣潮 · 库街区 ↗</a>
-        <a href="https://www.miyoushe.com/sr/article/35532901" target="_blank" rel="noopener noreferrer">崩坏：星穹铁道 · 米游社 ↗</a>
-        <span>仅跳转原站，请自备获准图片后从本地导入。</span>
+        <button data-directory="静态壁纸">静态壁纸</button><button data-directory="动态壁纸">动态壁纸</button>
+        <button data-directory="视频">角色视频</button>
+        <span>前往原站查看作品，请自备获准图片后从本地导入。</span>
       </div>
       <div class="al-notes">
         <p class="al-info">搜索时会向 Openverse 或大都会发送关键词，预览和导入会请求来源站点。你的项目文件留在本机。收藏只记录图片链接与出处。</p>
@@ -227,12 +274,15 @@ export function mountSources({onUse}){
   const direct=el('direct'),address=direct.querySelector('input[type=url]'),hasRights=direct.querySelector('input[type=checkbox]');
   const submit=direct.querySelector('button');
   const grid=el('grid'),pages=el('pages'),tabs=el('tabs'),body=el('body');
-  let target='base',provider='local',query='',page=1,items=[],saved=favorites();
+  const series=el('series'),screen=el('screen'),video=screen.querySelector('video');
+  let target='base',provider='anime',query='',page=1,items=[],saved=favorites();
+  let category='',current=null,returnTo,scroll=0,buffering,clipURL,seekTo;
   let pending,importing,applying=false,urls=[];
   const status=(message,bad=false)=>{
     el('status').querySelector('p').textContent=message;el('status').classList.toggle('bad',bad);
   };
   function release(){
+    closePlayer(false);
     pending?.abort();importing?.abort();
     urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   }
@@ -241,6 +291,7 @@ export function mountSources({onUse}){
     submit.textContent=target==='layer'?'导入图层':'导入底图';
     for(const b of el('mode').children)b.setAttribute('aria-pressed',b.dataset.use===target);
     for(const b of grid.querySelectorAll('.al-apply'))b.textContent=target==='base'?'用作底图':'加入图层';
+    for(const b of box.querySelectorAll('.al-take'))b.textContent=target==='base'?'封面作底图':'封面作图层';
   }
   async function choose(item){
     if(importing)return;
@@ -248,6 +299,7 @@ export function mountSources({onUse}){
     body.inert=true;el('mode').inert=true;
     status('正在载入「'+item.credit.title+'」…');
     try{
+      video.pause();
       const image=item.id.startsWith('local-')?await localFile(item):await request(item.full,job.signal,'full',item.type);
       job.signal.throwIfAborted();
       const filename=item.credit.title.replace(/[<>:"/\\|?*]/g,' ').slice(0,68)+'.'+image.type.slice(6).replace('jpeg','jpg');
@@ -256,7 +308,7 @@ export function mountSources({onUse}){
       box.close();
     }catch(e){
       if(!job.signal.aborted){
-        status((e.message||'图片暂时不可用。')+(item.id==='direct'?' 请检查直链与跨域访问权限，或从本地导入。':' 可打开卡片下方的来源页，保存后手动导入。'),true);
+        status((e.message||'图片暂时不可用。')+(item.work?' 请检查网络后重试。':item.id==='direct'?' 请检查直链与跨域访问权限，或从本地导入。':' 可打开卡片下方的来源页，保存后手动导入。'),true);
         body.scrollTop=0;
       }
     }finally{
@@ -266,7 +318,129 @@ export function mountSources({onUse}){
   function paintSaved(){
     tabs.querySelector('[data-key=stars]').textContent='收藏'+(saved.length?' '+saved.length:'');
   }
+  function releaseClip(){
+    buffering?.abort();buffering=null;
+    if(clipURL)URL.revokeObjectURL(clipURL);
+    clipURL=null;seekTo=null;
+    video.onloadedmetadata=video.onerror=video.ontimeupdate=null;
+  }
+  function closePlayer(back=true){
+    if(!current)return;
+    current=null;
+    releaseClip();video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
+    screen.hidden=true;body.classList.remove('al-playing');
+    if(back){
+      body.scrollTop=scroll;
+      returnTo?.focus({preventScroll:true});
+      returnTo?.scrollIntoView({block:'nearest'});
+    }
+    returnTo=null;
+    if(el('status').classList.contains('bad'))status('可尝试其他作品。点封面播放原声。');
+  }
+  async function seekLine(time){
+    seekTo=time;
+    if(buffering||!video.readyState)return;
+    if(clipURL||video.seekable.length&&video.seekable.end(video.seekable.length-1)>=time){
+      video.currentTime=time;seekTo=null;video.play().catch(()=>{});return;
+    }
+    // A basic static server may omit byte ranges even on a fully buffered
+    // video. Only request a seekable copy if the viewer clicks a line there.
+    const task=buffering=new AbortController();
+    try {
+      const res=await fetch(video.currentSrc,{signal:task.signal,mode:'same-origin',redirect:'error'});
+      if(!res.ok||!res.headers.get('content-type')?.startsWith('video/mp4'))throw Error();
+      const clip=await res.blob();
+      if(task.signal.aborted)return;
+      clipURL=URL.createObjectURL(clip);
+      video.src=clipURL;video.play().catch(()=>{});
+    }catch{
+      if(!task.signal.aborted)status('当前网络无法跳转，请从头播放。',true);
+    }finally{if(buffering===task)buffering=null;}
+  }
+  function preview(item){
+    if(!item||importing)return;
+    releaseClip();
+    if(el('status').classList.contains('bad'))status('');
+    if(!current)scroll=body.scrollTop;
+    current=item;
+    const w=item.work,queue=items.filter(it=>it.work),at=queue.indexOf(item);
+    returnTo=grid.querySelector('[data-reel-key="'+w.id+'"]');
+    body.classList.add('al-playing');screen.hidden=false;body.scrollTop=0;
+    el('order').textContent=(at+1)+' / '+queue.length;
+    el('prev').disabled=el('next').disabled=queue.length<2;
+    el('prev').onclick=()=>preview(queue[(at+queue.length-1)%queue.length]);
+    el('next').onclick=()=>preview(queue[(at+1)%queue.length]);
+    el('film-label').textContent=w.label+(w.speaker===w.label?'':' · '+w.speaker)+' · '+w.duration.toFixed(1)+' 秒';
+    screen.querySelector('h3').textContent=w.title;
+    el('film-note').textContent=presets[w.style]?.name+' · 从'+w.note+'起笔';
+    el('lines').replaceChildren(...w.lines.map(line=>{
+      const b=$el('button');
+      b.append($el('span','',line.start.toFixed(2)+'s'),$el('span','',line.text));
+      b.title='跳到这句原声';
+      b.onclick=()=>seekLine(line.start);
+      return b;
+    }));
+    el('take').onclick=()=>choose(item);
+    const failed=()=>{if(current===item)status('成片暂时无法播放，请检查网络。仍可返回图库或尝试导入封面。',true)};
+    video.onerror=failed;
+    video.onloadedmetadata=()=>{if(seekTo!=null)seekLine(seekTo)};
+    video.ontimeupdate=()=>{
+      let i=w.lines.findLastIndex(l=>l.start<=video.currentTime);
+      if(i!==-1&&video.currentTime>w.lines[i].start+w.lines[i].seconds)i=-1;
+      [...el('lines').children].forEach((b,j)=>b.classList.toggle('is-on',i===j));
+    };
+    video.poster=item.full;video.src='./reels/'+w.id+'.mp4';
+    video.setAttribute('aria-label',w.title+' · 成片原声');
+    video.play().catch(e=>{if(e.name!=='AbortError'&&e.name!=='NotAllowedError')failed()});
+    el('back').focus({preventScroll:true});
+  }
+  el('back').onclick=()=>closePlayer();
+  function bookmark(item){
+    const save=$el('button','al-save');
+    function reflect(){
+      const yes=saved.some(it=>it.id===item.id);
+      save.textContent=yes?'★':'☆';save.setAttribute('aria-pressed',yes);
+      save.title=(yes?'取消收藏':'收藏')+'「'+item.credit.title+'」';save.setAttribute('aria-label',save.title);
+    }
+    reflect();
+    save.onclick=()=>{
+      const exists=saved.some(row=>row.id===item.id);
+      if(!exists&&saved.length>=60){status('收藏已满 60 项，请先取消部分收藏。',true);return;}
+      saved=exists?saved.filter(it=>it.id!==item.id):[item,...saved];
+      reflect();paintSaved();
+      if(provider==='stars')load('stars','',Math.max(1,Math.min(page,Math.ceil(saved.length/pageSize))));
+      try{localStorage.setItem(favoriteKey,JSON.stringify(saved.map(a=>a.work||a.kind?{id:a.id}:a)));}
+      catch{status('浏览器存储不可用，收藏仅在本次打开期间保留。',true);}
+    };
+    return save;
+  }
+  function reelCard(item){
+    const w=item.work,card=$el('article','al-item al-work'),play=$el('button','al-preview');
+    const img=$el('img');img.src=item.thumb;img.alt='';img.decoding='async';img.loading='lazy';
+    play.dataset.reelKey=w.id;play.setAttribute('aria-label','播放「'+w.title+'」原声成片');
+    play.append(img,$el('span','al-play','▶  '+w.duration.toFixed(1)+'s'),$el('span','al-tag',w.label));
+    play.onclick=()=>preview(item);
+    const row=$el('div','al-caption'),title=$el('button','al-title');
+    title.title=w.title;title.append($el('strong','',w.title),$el('small','',w.speaker+' · '+presets[w.style]?.name));
+    title.onclick=play.onclick;
+    const take=$el('button','al-take',target==='base'?'封面作底图':'封面作图层');
+    take.onclick=()=>choose(item);
+    row.append(title,take);card.append(play,bookmark(item),row);grid.append(card);
+    return async()=>{};
+  }
+  function guideCard(item){
+    const card=$el('article','al-item al-guide'),link=$el('a','al-visit');
+    const c=item.credit,img=$el('img');img.src='./art/'+item.icon+'.svg';img.alt='';img.loading='lazy';
+    link.href=c.url;link.target='_blank';link.rel='noopener noreferrer';link.title=item.series+' · '+c.title+' · '+c.source;
+    const details=$el('div','al-link-info');details.append($el('small','',item.series),$el('strong','',c.title));
+    const end=$el('div','al-link-row');
+    end.append($el('span','',item.kind+' · '+c.source),$el('b','','去原站 ↗'));
+    link.append(img,details,end);card.append(link,bookmark(item));grid.append(card);
+    return async()=>{};
+  }
   function createCard(item){
+    if(item.work)return reelCard(item);
+    if(item.kind)return guideCard(item);
     const {credit:c}=item;
     const card=$el('article','al-item'),use=$el('button','al-use'),img=$el('img');
     img.alt='';img.decoding='async';
@@ -281,23 +455,7 @@ export function mountSources({onUse}){
     use.title=c.title+' · '+meta;
     use.append(img,$el('span','al-apply',target==='base'?'用作底图':'加入图层'),name,$el('small','',meta));
     use.onclick=()=>choose(item);
-    const save=$el('button','al-save');
-    function reflect(){
-      const yes=saved.some(it=>it.id===item.id);
-      save.textContent=yes?'★':'☆';save.setAttribute('aria-pressed',yes);
-      save.title=(yes?'取消收藏':'收藏')+'「'+c.title+'」';save.setAttribute('aria-label',save.title);
-    }
-    reflect();
-    save.onclick=()=>{
-      const exists=saved.some(row=>row.id===item.id);
-      if(!exists&&saved.length>=60){status('收藏已满 60 张，请先取消部分收藏。',true);return;}
-      saved=exists?saved.filter(it=>it.id!==item.id):[item,...saved];
-      reflect();paintSaved();
-      if(provider==='stars')load('stars','',Math.max(1,Math.min(page,Math.ceil(saved.length/pageSize))));
-      try{localStorage.setItem(favoriteKey,JSON.stringify(saved));}
-      catch{status('浏览器存储不可用，收藏仅在本次打开期间保留。',true);}
-    };
-    card.append(use,save,source);grid.append(card);
+    card.append(use,bookmark(item),source);grid.append(card);
     return async signal=>{
       if(item.id.startsWith('local-')){img.src=item.thumb;return;}
       try{
@@ -307,6 +465,42 @@ export function mountSources({onUse}){
       }catch{if(!signal.aborted)miss();}
     };
   }
+  const isCatalogue=()=>provider==='anime'||provider==='guides';
+  function filterCatalogue(){
+    const local=provider==='anime',all=local?covers:guides;
+    const group=item=>local?item.work.group:item.kind;
+    const who=item=>local?item.work.speaker:item.series;
+    query=clean(input.value,64);
+    const matches=all.filter(item=>match(item,query)&&(!series.value||series.value===who(item)));
+    items=matches.filter(item=>!category||category===group(item));
+    if(category==='月历')items.sort((a,b)=>a.work.id.localeCompare(b.work.id));
+    for(const b of el('categories').children){
+      const key=b.dataset.category;
+      b.setAttribute('aria-pressed',key===category);
+      b.textContent=(key||'全部')+' '+(key?matches.filter(item=>group(item)===key).length:matches.length);
+    }
+    grid.replaceChildren();
+    const other=local?guides:covers;
+    const extra=query?other.filter(item=>match(item,query)).length:0;
+    if(extra){
+      const elsewhere=$el('button','al-reset al-cross','在「'+(local?names.guides:names.anime)+'」查看 '+extra+' 项相关作品 →');
+      elsewhere.onclick=()=>load(local?'guides':'anime',query);
+      grid.append(elsewhere);
+    }
+    for(const item of items)createCard(item);
+    if(!items.length){
+      const reset=$el('button','al-reset','清空筛选');
+      reset.onclick=()=>load(provider);
+      grid.append(reset);
+      status('没有符合条件的作品，试试其他角色或分类。');
+    }else{
+      status(local?'点封面播放原声。导入成片截图时可能保留原字幕和进度条。':
+        '点击后打开原站，图标仅示意风格。各站授权不同，请先核对用途。');
+    }
+  }
+  series.onchange=filterCatalogue;
+  input.oninput=()=>{if(isCatalogue())filterCatalogue()};
+  for(const b of el('wall').children)if(b.dataset.directory)b.onclick=()=>load('guides','',1,b.dataset.directory);
   async function load(next,term='',n=1,featured=-1){
     if(importing)return;
     release();const ctrl=pending=new AbortController(),signal=ctrl.signal;
@@ -315,13 +509,40 @@ export function mountSources({onUse}){
     if(pastedLink){next='direct';term='';}
     provider=next;query=clean(term,64);page=n;
     const local=next==='local',stars=next==='stars',art=next==='met',byLink=next==='direct';
+    const catalogue=isCatalogue(),anime=next==='anime',directory=next==='guides';
     input.value=query;
     body.scrollTop=0;grid.replaceChildren();pages.hidden=true;
     for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.key===provider);
-    el('again').hidden=local||stars||byLink;
+    el('again').hidden=local||stars||byLink||catalogue;
+    el('filters').hidden=!catalogue;
+    el('mode').hidden=directory;
+    el('wall').hidden=directory;
+    grid.dataset.view=next;
     el('quick').querySelector('label').hidden=art||stars;
-    el('search').hidden=stars||byLink;el('quick').hidden=stars||byLink;
-    direct.hidden=!byLink;el('notes').hidden=byLink;direct.reset();submit.disabled=true;
+    el('search').hidden=stars||byLink;el('quick').hidden=stars||byLink||catalogue;
+    direct.hidden=!byLink;el('notes').hidden=byLink||catalogue;direct.reset();submit.disabled=true;
+    el('search').querySelector('button').textContent=catalogue?'筛选':'搜索';
+    if(catalogue){
+      input.placeholder=anime?'搜角色、月份、台词或落笔细节，如「纸鹤」':'搜作品、角色或站点，如「流萤」「芙莉莲」';
+      const keys=anime?['月历','达妮娅','特别篇']:['角色','静态壁纸','动态壁纸','视频','画集'];
+      category=keys.includes(featured)?featured:'';
+      el('categories').replaceChildren(...['',...keys].map(key=>{
+        const b=$el('button');b.dataset.category=key;
+        b.onclick=()=>{category=key;filterCatalogue()};
+        return b;
+      }));
+      const people=anime?works.map(w=>w.speaker):guides.map(g=>g.series);
+      series.replaceChildren(new Option(anime?'全部角色':'全部作品',''),...[...new Set(people)].map(w=>new Option(w,w)));
+      filterCatalogue();
+      if(anime&&typeof featured==='string'){
+        const b=[...grid.querySelectorAll('.al-preview')].find(b=>b.dataset.reelKey===featured);
+        if(b){
+          b.setAttribute('aria-current','true');b.focus({preventScroll:true});
+          b.closest('.al-work').scrollIntoView({block:'nearest'});
+        }
+      }
+      return;
+    }
     if(byLink){
       address.value=pasted;
       status(pasted?'确认有权使用后即可导入。':pastedLink?'请将公开的图片链接粘贴到此处。':'接受图片直链与 GitHub 公开文件页，不支持短链或跳转链接。');
@@ -341,7 +562,7 @@ export function mountSources({onUse}){
       if(!navigator.connection?.saveData)for(const item of items)localFile(item).catch(()=>{});
     }else if(stars){
       items=saved.slice((page-1)*pageSize,page*pageSize);more=page*pageSize<saved.length;
-      status(saved.length?'已收藏 '+saved.length+' 张，在线素材需要联网载入。':'点击图片上的星标，就能在这里找到它。');
+      status(saved.length?'已收藏 '+saved.length+' 项。只在此浏览器记录来源，联网素材按需载入。':'点击卡片上的星标，就能在这里找到它。');
     }else{
       status('正在搜索 '+names[provider]+'…');
       try{
@@ -373,7 +594,10 @@ export function mountSources({onUse}){
       b.setAttribute('aria-label',label);
       b.innerHTML='<span class="al-compact">从</span>链接<span class="al-compact">导入</span>';
     }
-    b.onclick=()=>load(key,key==='open'?input.value.trim()||'樱花':key==='met'?input.value.trim()||'歌川广重':'');
+    b.onclick=()=>{
+      const value=isCatalogue()?'':input.value.trim();
+      load(key,key==='open'?value||'樱花':key==='met'?value||'歌川广重':'');
+    };
     tabs.append(b);
   }
   for(const b of el('mode').children)b.onclick=()=>setTarget(b.dataset.use);
@@ -395,6 +619,11 @@ export function mountSources({onUse}){
   };
   el('search').onsubmit=e=>{
     e.preventDefault();
+    if(isCatalogue()){
+      if(/^https?:\/\//i.test(input.value.trim()))load('direct',input.value.trim());
+      else filterCatalogue();
+      return;
+    }
     const art=provider==='met';
     load(art?'met':'open',input.value.trim()||(art?'歌川广重':'樱花'));
   };
@@ -402,12 +631,16 @@ export function mountSources({onUse}){
   el('again').onclick=()=>load(provider,query,page);
   pages.firstElementChild.onclick=()=>load(provider,query,page-1);
   pages.lastElementChild.onclick=()=>load(provider,query,page+1);
-  box.oncancel=e=>{if(applying)e.preventDefault();};
+  box.oncancel=e=>{
+    if(applying)e.preventDefault();
+    else if(current&&!importing){e.preventDefault();closePlayer()}
+  };
   el('x').onclick=()=>{if(!applying)box.close();};
   box.onclose=()=>{release();grid.replaceChildren();direct.reset();};
-  return {open(t='base',featuredIndex=0){
+  return {open(t='base',featuredIndex=-1){
     if(box.open)return;
-    const featured=arguments.length>1&&Number.isInteger(featuredIndex)?featuredIndex:-1;
-    setTarget(t);onlyPNG.checked=false;paintSaved();box.showModal();load('local','',1,featured);
+    const section=Number.isInteger(featuredIndex)&&builtin[featuredIndex]?'local':
+      ['stars','direct','guides','local'].includes(featuredIndex)?featuredIndex:'anime';
+    setTarget(t);onlyPNG.checked=false;paintSaved();box.showModal();load(section,'',1,featuredIndex);
   }};
 }

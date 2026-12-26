@@ -1,0 +1,116 @@
+#pocketFriends{flex:none;display:flex;align-items:center;margin-left:auto;height:28px;gap:4px}
+#pocketFriends[hidden]{display:none}
+#pocketFriends span{color:#81576a;font-size:12px;padding:0 4px 0 0}
+#pocketFriends button{margin:0 0 0 -6px;flex:none;display:grid;place-items:center;width:32px;height:32px;background:var(--badge);padding:0;border-radius:44% 56% 50% 46%;border:2px solid #fff;box-shadow:0 1px 4px #36335216;transform:rotate(-8deg)}
+#pocketFriends button:nth-child(3){transform:rotate(6deg)}
+#pocketFriends button:last-child{transform:rotate(12deg)}
+#pocketFriends button canvas{display:block;width:100%}
+#pocketFriends button:is(:hover,:focus-visible){z-index:1;transform:translateY(-3px) rotate(-4deg) scale(1.16)}
+@media(prefers-reduced-motion:no-preference){
+ #pocketFriends:not(.fr-quiet) button{transition:transform .2s ease}
+ #friendDock:not(.is-muted,.fr-quiet):hover canvas{animation:fr-wave .56s ease both}
+ @keyframes fr-wave{33%{transform:translate(2px,-4px) rotate(-14deg)}66%{transform:translate(1px,-3px) rotate(14deg)}}
+}
+@media(max-width:1100px){#pocketFriends span{display:none}}
+@media(max-width:680px){#pocketFriends{display:none}}
+@media(min-width:1660px){body #friendDock:not(.is-muted){width:clamp(46px,calc(50vw - 782px),76px);border-radius:0 36px 36px 0}}
+/* On narrow layouts use the brand row, never a control over the stage. */
+#friendDock {
+  --sky:#d8f4fb;
+  display:grid;place-items:center;flex:none;width:35px;height:35px;padding:0;
+  color:#285b60;background:linear-gradient(120deg,#fff,var(--sky));
+  border-radius:50%;border:1px solid #2488832b;box-shadow:0 2px 6px #143b4910;
+}
+#friendDock canvas {width:100%;height:auto;pointer-events:none}
+#friendDock b,#friendDock svg {display:none}
+#friendDock.is-muted {width:28px;background:none;box-shadow:none;border-color:transparent}
+#friendDock.is-muted canvas {display:none}
+#friendDock.is-muted svg {display:block;width:18px;opacity:.75}
+#friendDock:hover {border-color:#67aea8;box-shadow:0 4px 16px #5cb5ae47}
+@media(min-width:1240px){
+  #friendDock:not(.is-muted) {
+    position:fixed;left:0;top:39%;z-index:6;width:clamp(29px,calc(2.5vw - 2px),49px);
+    height:auto;padding:6px 0 10px;gap:4px;border-radius:0 19px 19px 0;
+    border-left:none;box-shadow:0 4px 18px #16433c19;
+  }
+  #friendDock:not(.is-muted) b {display:block;font-size:11px;line-height:1.35;letter-spacing:2px;writing-mode:vertical-rl}
+}
+@media(max-width:540px){
+  #friendDock {width:30px;height:30px}
+}
+@media(max-width:380px){
+  .top .brand:has(#friendDock) > img {display:none}
+  #friendDock {width:27px;height:27px}
+}
+dialog#friendRoom {
+  padding:0;border-radius:23px;background:#fbfdfc;border:1px solid #d2e7e3;width:min(624px,94vw);
+  max-height:92dvh;max-width:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  box-shadow:0 25px 85px #133c4e36;color:#133734;
+}
+#friendRoom::backdrop {background:#17353572;backdrop-filter:blur(5px)}
+#friendRoom .fr-top,#friendRoom .fr-label,#friendRoom .fr-image,#friendRoom .fr-motion {
+  display:flex;align-items:center;gap:8px;
+}
+#friendRoom .fr-top {padding:13px 16px 11px 21px}
+#friendRoom .fr-top h2 {font-size:19px;margin:0 auto 0 0;letter-spacing:.02em}
+#friendRoom .fr-hide,#friendRoom .fr-close {font-size:12px;color:#446662;padding:9px}
+#friendRoom .fr-close {height:34px;width:34px}
+#friendRoom .fr-hide:hover,#friendRoom .fr-close:hover {background:#e9f4f1}
+#friendRoom .fr-main {display:grid;grid-template-columns:1fr 1.17fr;gap:20px;padding:0 20px 20px}
+#friendRoom .fr-scene {
+  position:relative;overflow:hidden;border:1px solid #35686f15;border-radius:18px;isolation:isolate;
+  background:linear-gradient(163deg,var(--sky) 20%,#fcfffd 80%);
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+#friendRoom .fr-sky {
+  position:relative;display:grid;place-items:center;flex:1;min-height:196px;
+  background:radial-gradient(ellipse at 50% 94%,#48606021,transparent 30%) center bottom / 85% 36px no-repeat;
+}
+#friendRoom .fr-sky::before,#friendRoom .fr-sky::after{
+  content:"";position:absolute;inset:15px;border-radius:50%;border:1px dashed #fff;
+  transform:rotate(-16deg) scaleY(.68);pointer-events:none;z-index:-1;
+}
+#friendRoom .fr-sky::after {inset:14px 24px;background:#ffffff4d;border:1px solid #ffffffa8;transform:rotate(16deg) scaleY(.93)}
+#friendRoom .fr-friend {width:min(86%,196px);aspect-ratio:1;padding:0;border-radius:50%;touch-action:manipulation}
+#friendRoom .fr-friend:focus-visible {outline-offset:-4px;outline:2px solid #198377}
+#friendRoom .fr-friend canvas {width:100%;height:auto;pointer-events:none}
+#friendRoom .fr-star {
+  position:absolute;width:47px;height:47px;transform:translate(-50%,-50%);padding:2px;border-radius:50%;
+  filter:drop-shadow(0 3px 3px #8a66313d);touch-action:manipulation;
+}
+#friendRoom .fr-star svg {width:100%;height:100%;display:block}
+#friendRoom .fr-star:hover svg {filter:brightness(1.08)}
+#friendRoom .fr-score {position:absolute;top:8px;left:10px;font-size:12px;background:#ffffffde;color:#3f5457;padding:4px 8px;border-radius:16px}
+#friendRoom .fr-label {padding:13px 14px 4px;gap:3px;justify-content:space-between}
+#friendRoom .fr-label b {font-size:16px}
+#friendRoom .fr-game {font-size:12px;font-weight:650;background:#fff7dc;color:#775222;border:1px solid #efdeab;border-radius:16px;padding:7px 12px}
+#friendRoom .fr-game:hover {background:#ffedbb}
+#friendRoom .fr-say {font-size:12px;line-height:1.65;color:#456460;margin:0;min-height:54px;padding:1px 14px 13px}
+#friendRoom .fr-group {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 12px}
+#friendRoom .fr-group button {
+  display:grid;justify-items:center;gap:3px;color:#3d5655;font-size:11px;letter-spacing:0;
+  border-radius:11px;padding:5px 1px;background:white;border:1px solid #d7e7e5;
+}
+#friendRoom .fr-group button:hover {border-color:#69b4a5}
+#friendRoom .fr-group button[aria-pressed=true] {background:var(--badge);border-color:#158375;box-shadow:inset 0 0 0 1px #158375}
+#friendRoom .fr-group canvas {width:44px;height:44px}
+#friendRoom .fr-image button {font-size:13px;min-height:35px;color:#10675c;background:#eaf5f2;padding:6px 12px}
+#friendRoom .fr-image .fr-add {flex:1}
+#friendRoom .fr-image .fr-delete {color:#965044;background:#fcf0ed}
+#friendRoom .fr-note {font-size:12px;line-height:1.55;margin:6px 0 1px;color:#5a6e69}
+#friendRoom .fr-motion {font-size:12px;cursor:pointer;min-height:34px}
+#friendRoom .fr-motion input {accent-color:#087768;width:14px;height:14px}
+#friendRoom .fr-place {font-size:14px;font-weight:650;min-height:41px;width:100%;background:var(--jade);color:white}
+#friendRoom .fr-place:hover {background:var(--deep)}
+@media(max-width:590px){
+  #friendRoom .fr-main {grid-template-columns:1fr;padding:0 15px 16px;gap:10px}
+  #friendRoom .fr-top {padding:9px 11px 6px 17px}
+  #friendRoom .fr-sky {height:clamp(128px,23dvh,176px);min-height:0;flex:none}
+  #friendRoom .fr-friend {height:98%;width:auto;max-width:100%;position:absolute}
+  #friendRoom .fr-sky::after {inset:8px 18%}
+  #friendRoom .fr-label {padding:7px 14px 3px}
+  #friendRoom .fr-say {min-height:30px;padding:0 14px 9px}
+  #friendRoom .fr-group {margin-bottom:9px;gap:5px}
+  #friendRoom .fr-group canvas {width:36px;height:36px}
+  #friendRoom .fr-group button {gap:0}
+}

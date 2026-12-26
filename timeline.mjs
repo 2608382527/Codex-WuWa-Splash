@@ -3,7 +3,7 @@ import {analyzeRhythm} from './rhythm.mjs?v=1';
 // All positions use media seconds. The mixer, captions and timeline share one plan.
 const DEFAULT_GAP = .30;
 const MIN_GAP = .16;
-const LAST_CUE_END = 21.08; // .91 s of closing frames inside the 22 s encoder limit
+const LAST_CUE_END = 44.08; // reserve closing frames inside the 45 s MP4 limit
 const limit = (x, min, max) => Math.min(max, Math.max(min, x));
 const centisecond = x => Math.round(x * 100) / 100;
 const format = x => x.toFixed(2);
@@ -11,15 +11,17 @@ const numeric = (v,fallback,min,max) => Number.isFinite(v) ? limit(v,min,max) : 
 
 function intersection(pair,key) {
   if (pair.length<2) return 0;
-  const low = Math.max(...pair.map(c=>c[key]));
-  const high = Math.min(...pair.map(c=>c[key]+c.seconds));
-  return high-low>1e-6 ? high-low : 0;
+  // Measure the union of all overlaps, even if not all eight lines coincide.
+  const edges=pair.flatMap(c=>[[c[key],1],[c[key]+c.seconds,-1]]).sort((a,b)=>a[0]-b[0]);
+  let at=0,live=0,total=0;
+  for(const [next,delta] of edges){if(live>1)total+=next-at;live+=delta;at=next}
+  return total>1e-6?total:0;
 }
 
 export function planDialogue(entries, penEnd, times = null, preview = false) {
   const bounds = [], clips = [];
   const avoid = times?.avoid === true, beat = times?.beat !== false;
-  // Back up slightly for a slow drawing and a full 16 s of speech, if necessary.
+  // Leave room for the pen and every line, including subtitle-only cues.
   const needed = entries.reduce((sum,a,i)=>sum+a.seconds+(i ? DEFAULT_GAP : 0),0);
   let auto = Math.max(0,Math.min(penEnd,LAST_CUE_END-needed));
   let manual = false;
@@ -37,17 +39,15 @@ export function planDialogue(entries, penEnd, times = null, preview = false) {
     const fadeOut = numeric(saved.fadeOut,0,0,entry.seconds-fadeIn);
     const offset = numeric(saved.offset,0,-max,max);
     clips.push({...entry,index,start,gain,fadeIn,fadeOut,offset});
-    auto += entry.seconds+DEFAULT_GAP;
+    auto = Math.max(auto,start)+entry.seconds+DEFAULT_GAP;
   }
   // Keep each voice bound to its original slot, even when line two plays first.
-  if (avoid && clips.length===2) {
-    const [first,last] = [...clips].sort((a,b)=>a.start-b.start);
-    if (last.start<first.start+first.seconds+MIN_GAP) {
-      last.start = Math.min(LAST_CUE_END-last.seconds,first.start+first.seconds+MIN_GAP);
-      if (last.start<first.start+first.seconds+MIN_GAP) {
-        first.start = Math.max(0,last.start-first.seconds-MIN_GAP);
-      }
-    }
+  if (avoid && clips.length>1) {
+    const ordered=[...clips].sort((a,b)=>a.start-b.start||a.index-b.index);
+    let edge=0;
+    for(const c of ordered){c.start=Math.max(edge,c.start);edge=c.start+c.seconds+MIN_GAP}
+    edge=LAST_CUE_END;
+    for(const c of ordered.reverse()){c.start=Math.max(0,Math.min(edge-c.seconds,c.start));edge=c.start-MIN_GAP}
   }
   for (const a of clips) {
     a.captionStart = a.text ? limit(a.start+a.offset,0,LAST_CUE_END-a.seconds) : a.start;
@@ -90,7 +90,7 @@ function waveform(buffer) {
 }
 
 const symbol = id => '<svg aria-hidden="true" class="icon"><use href="#i-'+id+'"/></svg>';
-const label = index => index ? '第二句' : '第一句';
+const label = index => '第'+'一二三四五六七八'[index]+'句';
 const visibleStart = a => a.start + Math.min(.12, a.seconds / 2);
 
 export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
@@ -156,7 +156,8 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
   };
 
   // Keep the same controls mounted while rebuilding a film so keyboard focus survives.
-  const controls = [0,1].map(i => {
+  const controls = [];
+  function addRow(i) {
     const clip = document.createElement('div');
     clip.className = 'dub-clip';
     clip.setAttribute('role','slider');
@@ -240,7 +241,7 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
       e.stopPropagation();
     };
     return {clip,row,listen,earlier,later,at,caption,here,toggle,fields};
-  });
+  }
 
   function freeze() {
     const state=structuredClone(plan.settings);
@@ -262,7 +263,7 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
       onSeek(visibleStart(plan.clips[i]));
       return;
     }
-    const pushed = next.starts[1-i] > plan.starts[1-i];
+    const pushed = next.starts.some((v,k)=>k!==i&&v>plan.starts[k]);
     const moved = next.clips[i];
     onChange(next.settings,visibleStart(moved));
     alert.textContent = label(moved.index)+'从 '+format(moved.start)+' 秒开始'+(pushed?'，另一句已顺延':'');
@@ -287,8 +288,7 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
     const ceiling = Math.min(max,plan.end-duration);
     let to = limit(centisecond(start+travel/width*plan.end), min, ceiling);
     const targets = [0,plan.penEnd,auto,cursor];
-    const other = plan.clips[1-i];
-    if (other) targets.push(other.start-duration,other.start+other.seconds);
+    for(const other of plan.clips)if(other!==plan.clips[i])targets.push(other.start-duration,other.start+other.seconds);
     const close = targets.filter(t=>t>=min && t<=ceiling).sort((a,b)=>Math.abs(to-a)-Math.abs(to-b))[0];
     const snap = !e.altKey && Math.abs(to-close)<Math.min(.10,6/width*plan.end);
     if (snap) to = close;
@@ -296,7 +296,7 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
     const next = shifted(i,to);
     place(next);
     head.textContent = label(plan.clips[i].index)+' · '+format(next.starts[i])+' 秒'
-      +(to===plan.penEnd ? ' · 对齐收笔' : next.starts[1-i]>plan.starts[1-i] ? ' · 另一句顺延' : snap ? ' · 自动对齐' : '');
+      +(to===plan.penEnd ? ' · 对齐收笔' : next.starts.some((v,k)=>k!==i&&v>plan.starts[k]) ? ' · 后续对白顺延' : snap ? ' · 自动对齐' : '');
   }
   function endDrag() {
     const d = drag;
@@ -377,7 +377,10 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
     reset.hidden = !count;
     reset.disabled = !plan.manual && !plan.settings.avoid && plan.settings.beat &&
       plan.clips.every(a=>a.gain===1 && !a.fadeIn && !a.fadeOut && !a.offset);
-    add.textContent = count===2 ? '编辑对白' : '添加对白';
+    add.textContent = count>=8 ? '编辑对白' : '＋ 添加对白';
+    while(controls.length<count)controls.push(addRow(controls.length));
+    while(controls.length>count){const {clip,row}=controls.pop();clip.remove();row.remove()}
+    lane.style.height='calc('+Math.max(1,count)+' * var(--lane-h) + '+Math.max(0,count-1)*4+'px)';
     if (!count) return;
     auto.setAttribute('aria-pressed',String(!plan.manual));
     free.setAttribute('aria-pressed',String(plan.manual));
@@ -405,7 +408,8 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
       clip.hidden = row.hidden = !a;
       if (!a) return;
       const ordinal = label(a.index), title = a.text || '未填写字幕';
-      const tone = a.index ? 'iris' : 'jade';
+      clip.style.top='calc('+i+' * var(--lane-h) + '+i*4+'px)';
+      const tone = a.index%2 ? 'iris' : 'jade';
       clip.dataset.tone = row.dataset.tone = tone;
       clip.querySelector('span').textContent = String(a.index+1);
       clip.querySelector('path').setAttribute('d',a.buffer?waveform(a.buffer):'');
@@ -416,7 +420,7 @@ export function mountTimeline(root, {onSeek, onChange, onAdd, onListen}) {
       clip.setAttribute('aria-valuemin',min);
       clip.setAttribute('aria-valuemax',max);
       caption.querySelector('b').textContent = '0'+(a.index+1);
-      caption.querySelector('span').textContent = title;
+      caption.querySelector('span').textContent = (a.speaker?a.speaker+' · ':'')+title;
       caption.querySelector('em').hidden = !!(a.buffer&&a.gain);
       caption.querySelector('em').textContent = a.buffer?'静音':'仅字幕';
       caption.title = '查看'+ordinal+' · '+title;

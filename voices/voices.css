@@ -75,8 +75,8 @@
 #voiceUsage{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px;margin-top:8px;line-height:1.55;color:#526b69}
 #voiceUsage b,#voiceUsage a{color:var(--jade);font-weight:550}
 #voiceUsage a{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
-#voiceLibraries{
- width:min(94vw,648px);max-height:min(90dvh,900px);padding:0;overflow:auto;
+body dialog#voiceLibraries{
+ width:min(calc(100vw - 24px),648px);max-width:calc(100vw - 24px);max-height:min(94dvh,900px);padding:0;overflow:auto;
  color:var(--ink);background:#fff;overscroll-behavior:contain;
 }
 #voiceLibraries .line{padding:14px 20px}
@@ -156,7 +156,7 @@
 #libConfirm,#directConfirm{margin:0;width:16px;height:16px;accent-color:var(--jade);flex:none}
 #voiceLibraries .lib-message:not(:empty){margin-top:10px;color:#904319}
 @media(max-width:570px){
- #voiceLibraries .line{padding:9px 13px}
+ body dialog#voiceLibraries>.line{padding:7px 13px}
  #voiceLibraries .lib-body{padding:10px 12px 16px}
  #voiceLibraries .lib-grid{grid-template-columns:minmax(0,1fr);gap:8px}
  #voiceLibraries article{gap:3px;padding:10px}
@@ -167,4 +167,82 @@
 @media(max-width:380px){
  #moreVoices span{display:none}
  #moreVoices .icon:last-child{margin-left:auto}
+}
+.v-entry{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 6px}
+.v-entry #moreVoices,.v-entry #findVoices{
+ display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;margin:0;padding:7px 5px;
+ border-radius:10px;border:1px solid #d4e5df;background:#fff;color:var(--jade);font-weight:550;font-size:13px;min-height:39px
+}
+.v-entry #findVoices{background:#e7f7ef;border-color:#b9e2d0}
+.v-entry #moreVoices:hover,.v-entry #findVoices:hover{background:#d9efe7}
+.v-entry #findVoices .icon,.v-entry #moreVoices .icon{width:16px;height:16px;flex:none}
+#voiceLibraries #talkLanguage button{padding-inline:4px;white-space:nowrap}
+#animeSearch .av-filters{display:grid;grid-template-columns:1.08fr 1fr .9fr;gap:8px}
+#animeSearch :is(label,select){min-width:0}
+#animeSearch select{width:100%;font-size:13px;padding:7px 24px 7px 8px;margin-top:3px;min-height:37px;text-overflow:ellipsis}
+#animeSearch .av-lookup,#animeChips,#animeSearch .av-actions,#animePicks,#animeSearch .av-buttons,#animeResults>div,#animeResults>div>div>div{
+ display:flex;align-items:center;gap:6px
+}
+#animeSearch .av-lookup{margin-top:9px}
+#animeTerm{flex:1;min-width:0;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:37px}
+#animeChips,#animeSearch .av-actions,#animePicks,#animeSearch .av-buttons{flex-wrap:wrap}
+#animeChips{margin:7px 0 4px}
+#animeChips:empty{display:none}
+#animeSearch #animeChips button{border-radius:20px;font-size:12px;padding:4px 10px;min-height:31px}
+#animeSearch .av-actions{font-size:12px;gap:4px 12px}
+#animeSearch .av-actions label{position:relative;display:inline-flex;align-items:center;overflow:hidden;cursor:pointer;height:34px;font-weight:550;color:var(--jade);text-decoration:underline;text-underline-offset:3px}
+#animeSearch .av-actions label:focus-within{outline:2px solid var(--jade);border-radius:4px}
+#animeSearch .av-actions label input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#animeSearch #animePair{margin-left:auto;color:#8a4262;background:#fff0f6;font-size:12px;min-height:32px}
+#animeSearch #animeHint{color:var(--muted);margin:4px 0 7px}
+#animeMessage{color:var(--jade);font-size:12px;min-height:26px}
+#animeMessage[data-error=true]{color:#a84333}
+#animeResults{overflow:auto;max-height:clamp(180px,31dvh,325px);overscroll-behavior:contain;scrollbar-width:thin}
+#animeResults>div{border-top:1px solid var(--line);padding:9px 3px}
+#animeResults>div>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#animeResults>div>div>div{flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.4;gap:2px 6px}
+#animeResults b{display:block;font-size:14px;font-weight:550;margin-top:3px;color:var(--ink)}
+#animeResults .av-ready,#animeResults .av-caption{border-radius:5px;padding:2px 5px;background:#e1f6ec;color:#216953}
+#animeResults .av-caption{background:#f9eff4;color:#854662}
+#animeResults button,#animeResults .av-visit{flex:none;min-width:48px;padding-inline:7px}
+#animeResults .av-visit{display:inline-flex;align-items:center;min-height:36px;padding-inline:4px}
+#animeSearch .av-tail{position:sticky;bottom:0;padding:8px 0;border-top:1px solid var(--line);background:white;z-index:1}
+#voiceLibraries .talk-panel #animeSearch{overflow-wrap:anywhere}
+#animePicks{font-size:12px;color:var(--muted)}
+#animePicks button{flex:1;min-width:0}
+#animePicks button{font-size:12px;text-overflow:ellipsis;overflow:hidden;max-width:100%;white-space:nowrap;text-align:left;min-height:30px}
+#animeSearch .av-buttons{justify-content:flex-end;margin-top:6px}
+#animeSearch #animeBindField{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer;color:var(--jade);text-decoration:underline;min-height:36px;margin-right:auto}
+#animeSearch #animeBindField:focus-within{outline:2px solid var(--jade)}
+#animeSearch #animeBind{position:absolute;inset:0;opacity:0;cursor:pointer}
+#animeUse:not(:disabled),#animeQuery:not(:disabled){background:var(--jade)!important;color:white!important}
+#animeSearch #animeAdvice{margin:5px 0 0;text-align:right;font-size:11px}
+#animeSearch .av-note{font-size:12px}
+#animeSearch .av-note summary{color:var(--muted);font-weight:500}
+@media(max-width:570px){
+ #animeSearch .av-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+ #animeSearch .av-filters label:last-child{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+ #animeSearch .av-filters label:last-child select{flex:1}
+ #animeSearch select,#animeTerm{min-height:41px;font-size:16px}
+ #animeResults{max-height:clamp(155px,29dvh,270px)}
+ #animeResults>div{gap:4px}
+ #animeResults button,#animeResults .av-visit{min-width:42px;padding-inline:5px}
+ #animeSearch #animePair{margin-left:0}
+ #animeSearch .av-actions{gap:4px 9px}
+ #animeSearch .av-buttons button{font-size:12px;padding-inline:8px}
+ #animeSearch #animeChips button{min-height:35px}
+ #animeChips button:nth-child(n+4){display:none}
+ #animeSearch #animeAdvice{display:none}
+ #animeSearch .av-actions{min-height:35px}
+ #animeSearch .av-tail{padding-block:5px}
+ #animeSearch .av-tail:has(#animePicks button) #animeAdvice{display:block}
+ #animeSearch .av-tail:has(#animePicks button) #animePicks button{min-height:29px;padding:3px 7px}
+}
+@media(max-height:510px){
+ #animeSearch .av-tail{position:static}
+}
+@media(max-width:380px){
+ .v-entry #moreVoices,.v-entry #findVoices{font-size:12px}
+ #animeSearch .av-buttons button{padding-inline:5px}
+ #voiceLibraries #talkLanguage button{font-size:12px}
 }

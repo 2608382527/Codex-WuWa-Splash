@@ -1,12 +1,20 @@
 import {openSource} from './lib/media.mjs?v=atelier1';
-import {shotsFor} from './storyboard.mjs?v=director3';
+import {shotsFor} from './storyboard.mjs?v=anime1';
+import {animeFX,paintAnime} from './anime-fx.mjs?v=anime1';
+import {stickers,drawSticker} from './stickers.mjs?v=anime1';
+import {decodeSticker,frameAt} from './sticker-frames.mjs?v=anime1';
+
+export const stickerKey=type=>typeof type==='string'&&type.startsWith('sticker_')&&Object.hasOwn(stickers,type.slice(8))?type.slice(8):'';
+export const visualLayer=l=>l.type==='image'||!!stickerKey(l.type);
 
 export const allShots=Object.freeze(Array.from({length:12},(_,i)=>i));
 export const effects={
  petals:['樱花','环境'],leaf:['枫叶','环境'],flakes:['雪片','环境'],shower:['细雨','环境'],firefly:['萤火','环境'],
  ray:['斜阳','光影'],glow:['柔光','光影'],spark:['星芒','光影'],trail:['流星','光影'],leak:['漏光','光影'],
  ripple:['涟漪','转场'],veil:['雾幕','转场'],flash:['白闪','转场'],blades:['百叶','转场'],
- zoom:['轻推','镜头'],pull:['拉远','镜头'],slide:['横移','镜头'],focus:['暗角','镜头']
+ zoom:['轻推','镜头'],pull:['拉远','镜头'],slide:['横移','镜头'],focus:['暗角','镜头'],
+ ...animeFX,
+ ...Object.fromEntries(Object.entries(stickers).map(([id,s])=>['sticker_'+id,[s.name,'贴纸']]))
 };
 export const motions={still:'静止',path:'自定起点与终点',float:'悬浮',rise:'上移',pan:'横移',zoom:'推进',pull:'拉远',spin:'微旋',beat:'随声起伏'};
 export const blends={'source-over':'普通',screen:'滤色',multiply:'正片叠底',overlay:'叠加','soft-light':'柔光'};
@@ -18,9 +26,9 @@ const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{wid
 let uid=0;
 export const nextId=()=>Date.now().toString(36)+'-'+(++uid);
 export function newLayer(type,shots,extra={}){
- const image=type==='image';
- return {id:nextId(),type,shots:[...shots],hidden:false,depth:'front',opacity:image?100:76,x:50,y:50,
-  scale:image?42:100,speed:100,angle:0,motion:image?'float':'still',blend:'source-over',...extra};
+ const image=type==='image',anime=Object.hasOwn(animeFX,type),sticker=stickerKey(type);
+ return {id:nextId(),type,shots:[...shots],hidden:false,depth:anime?'back':'front',opacity:image||sticker?100:anime?animeFX[type][2]:76,x:sticker?84:50,y:sticker?30:50,
+  scale:image?42:sticker?17:100,speed:100,angle:0,motion:image?'float':'still',blend:'source-over',...extra};
 }
 export function effectPlan(key,variant,indices=allShots){
  const types={
@@ -43,6 +51,8 @@ const artCache=new WeakMap();
 export async function loadLayer(file){
  if(!file||file.size>24*1024*1024)throw Error('单张图层上限为 24 MB，请换用较小的图片。');
  if(artCache.has(file))return artCache.get(file);
+ const first=await decodeSticker(file);
+ if(first){artCache.set(file,first);return first}
  const source=await openSource(file);
  try{
   const art=await source.render(1);
@@ -80,25 +90,32 @@ function bloom(g,x,y,n,color){
 // Two local keyframes per continuous shot range. Hold position through each
 // fade, so both endpoints stay visible even when the source has a long tail.
 function tween(l,u){
- if(l.type!=='image'||l.motion!=='path')return l;
+ if(!visualLayer(l)||l.motion!=='path')return l;
  const f=l.easing==='linear'?u:l.easing==='in'?u*u:l.easing==='out'?1-(1-u)**2:smooth(u);
  const at=k=>l[k]+((l[k+'2']??l[k])-l[k])*f;
  return {...l,x:at('x'),y:at('y'),scale:at('scale'),angle:at('angle')};
 }
-function imm(g,l,time,u,weight,pulse,w,h){
+function imm(g,l,time,u,weight,pulse,w,h,local){
  const x=l.x*.01*w,y=l.y*.01*h,z=l.scale/100,t=time*l.speed/100;
  const alpha=weight*l.opacity/100;
  if(alpha<=0)return;
  g.save();g.globalAlpha=alpha;g.globalCompositeOperation=l.blend;
- const media=l.type==='image'?artCache.get(l.file):null;
+ const sticker=stickerKey(l.type),clock=local*l.speed/100;
+ const media=l.type==='image'?frameAt(l.file,clock,artCache.get(l.file)):null;
  const m=l.motion;
  g.translate(x+(m==='pan'?.18*w*(u-.5):0),y+(m==='float'?sin(t*1.7)*11:m==='rise'?(1-u)*.13*h:0));
  g.rotate(l.angle*PI/180+(m==='spin'?.12*sin(t*1.17):0));
  const k=(m==='zoom'?1+.19*u:m==='pull'?1.18-.18*u:m==='beat'?1+.085*pulse:1);
  g.scale(k,k);
- if(media){
+ if(sticker){
+  drawSticker(g,sticker,clock,0,0,w*z);
+ }else if(media){
   const a=w*z,b=a*media.height/media.width;
   g.drawImage(media,-a/2,-b/2,a,b);
+ }else if(l.type==='image'){
+  // An absent file must never turn into a particle effect.
+ }else if(Object.hasOwn(animeFX,l.type)){
+  paintAnime(g,l.type,t,w,h,z,pulse,u);
  }else if(l.type==='ray'||l.type==='leak'){
   g.globalCompositeOperation=l.blend==='source-over'?'screen':l.blend;
   g.rotate(l.type==='ray'?-0.48:.29);
@@ -170,7 +187,7 @@ function imm(g,l,time,u,weight,pulse,w,h){
 // All overlay strokes are deterministic and use absolute time. Adjacent cells
 // use one shared envelope instead of starting the particle system twelve times.
 export function compositor(mask,W,H,options){
- let scratch,back,backCtx,subject;
+ let scratch,scratchCtx,subject;
  const cuts=shotsFor(options.end,options.penEnd,[],options.story);
  const pointMask=()=>{
   if(subject)return subject;
@@ -186,36 +203,54 @@ export function compositor(mask,W,H,options){
   let pulse=0;
   if(options.rhythm?.enabled)for(const t of options.rhythm.accents)pulse=Math.max(pulse,Math.exp(-(((t-time)/.125)**2)));
   let hasBack=false,hasFront=false,z=1,tx=0,ty=0;
+  const pw=g.canvas.width,ph=g.canvas.height;
   function drawLayer(ctx,l,span){
    const [start,end]=span,duration=end-start,local=time-start,u=cap(local/duration);
    const fade=Math.min(.205,duration*.3);
    const intro=start<=0?0:fade,outro=end>=options.end?0:fade;
    const weight=(intro?smooth(local/intro):1)*(outro?smooth((end-time)/outro):1);
-   imm(ctx,tween(l,cap((local-intro)/(duration-intro-outro))),time,u,weight,pulse,W,H);
+   imm(ctx,tween(l,cap((local-intro)/(duration-intro-outro))),time,u,weight,pulse,W,H,local);
   }
   for(const l of layers){
    const span=spanOf(l,at<0?11:at,cuts);if(!span)continue;
-   const [start,end]=span,duration=end-start,local=time-start,u=cap(local/duration);
-   const fade=Math.min(.205,duration*.3);
-   const weight=(start<=0?1:smooth(local/fade))*(end>=options.end?1:smooth((end-time)/fade));
    if(['zoom','pull','slide'].includes(l.type)){
-    scratch??=canvas(W,H);const s=scratch.getContext('2d');s.drawImage(g.canvas,0,0);
+    const [start,end]=span,duration=end-start,local=time-start,u=cap(local/duration);
+    const fade=Math.min(.205,duration*.3);
+    const weight=(start<=0?1:smooth(local/fade))*(end>=options.end?1:smooth((end-time)/fade));
     const zoom=1+weight*l.opacity/100*(l.scale/100)*.16*(l.type==='zoom'?u:l.type==='pull'?1-u:.91);
     const x=l.type==='slide'?u:l.x/100;
     const px=-x*W*(zoom-1),py=-l.y*.01*H*(zoom-1);
     z*=zoom;tx=tx*zoom+px;ty=ty*zoom+py;
-    g.drawImage(scratch,px,py,W*zoom,H*zoom);
     continue;
    }
-   if(l.depth==='back'){
-    if(!back){back=canvas(W,H);backCtx=back.getContext('2d')}
-    if(!hasBack)backCtx.clearRect(0,0,W,H);
-    hasBack=true;drawLayer(backCtx,l,span);
-   }else hasFront=true;
+   if(l.depth==='back')hasBack=true;else hasFront=true;
+  }
+  // The painting coordinates are logical. Snapshot at the physical pixel
+  // dimensions and resample once, even with multiple camera moves. Reuse
+  // that same buffer for the masked pass to bound memory on 4K exports.
+  if((z!==1||hasBack)&&(!scratch||scratch.width!==pw||scratch.height!==ph)){
+   scratch=canvas(pw,ph);scratchCtx=scratch.getContext('2d');
+   scratchCtx.imageSmoothingQuality='high';
+  }
+  if(z!==1){
+   scratchCtx.save();scratchCtx.globalCompositeOperation='copy';
+   scratchCtx.drawImage(g.canvas,0,0,pw,ph);scratchCtx.restore();
+   g.drawImage(scratch,tx,ty,W*z,H*z);
   }
   if(hasBack){
-   backCtx.save();backCtx.globalCompositeOperation='destination-out';
-   backCtx.setTransform(z,0,0,z,tx,ty);
+   const backCtx=scratchCtx;
+   backCtx.save();backCtx.clearRect(0,0,pw,ph);
+   backCtx.setTransform(pw/W,0,0,ph/H,0,0);
+   for(const l of layers){
+    if(l.depth!=='back'||['zoom','pull','slide'].includes(l.type))continue;
+    const span=spanOf(l,at<0?11:at,cuts);if(span)drawLayer(backCtx,l,span);
+   }
+   backCtx.globalCompositeOperation='destination-out';
+   backCtx.transform(z,0,0,z,tx,ty);
+   // Dialogue camera motion surrounds the scene, including both panes. Keep
+   // that transform on the matte only; front decals stay screen-anchored.
+   const nudge=cam.nudge;
+   if(nudge)backCtx.transform(nudge.z,0,0,nudge.z,nudge.tx,nudge.ty);
    const erase=c=>backCtx.drawImage(pointMask(),c.tx,c.ty,W*c.z,H*c.z);
    if(cam.split){
     const {left,right,clip}=cam.split;
@@ -224,7 +259,7 @@ export function compositor(mask,W,H,options){
     }
    }else erase(cam);
    backCtx.restore();
-   g.drawImage(back,0,0);
+   g.drawImage(scratch,0,0,W,H);
   }
   if(hasFront)for(const l of layers){
    if(l.depth==='back'||['zoom','pull','slide'].includes(l.type))continue;
