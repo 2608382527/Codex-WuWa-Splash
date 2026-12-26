@@ -71,7 +71,7 @@
           <h1 id="title" aria-live="polite">二月 · 向春而行的午后</h1>
           <select id="page" aria-label="PDF 页码" hidden></select>
           <div class="import-group">
-            <button type="button" id="fastCreate" title="在本机识别主体，自动设计并生成完整 MP4"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>AI 一键生成</button>
+            <button type="button" id="fastCreate" title="选择一张新图，选好后自动生成 MP4"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>AI 一键生成</button>
             <button id="browseImages" aria-haspopup="dialog"><img width="32" height="23" alt="" src="./reels/cal06-thumb.jpg">灵感图库</button>
             <label class="import"><svg class="icon " aria-hidden="true"><use href="#i-import"/></svg>导入图片<input id="images" multiple type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" aria-label="导入一张或多张图片、PDF"></label>
           </div>
@@ -81,13 +81,15 @@
             <summary>一键选项 <span id="quickBadge">自动编排 · 原声</span></summary>
             <div class="quick-form">
               <div class="line"><b>懒人模式</b><span>本机合成</span></div>
-              <label>画面<select id="quickDesign"><option value="auto">按构图设计</option><option value="build">逐物成画</option><option value="depth">2.5D 景深</option><option value="manga">三格漫画</option><option value="same">保留我的镜头</option></select></label>
-              <label>声音<select id="quickAudio"><option value="auto">空白时配两句角色原声</option><option value="keep">沿用声音设置</option><option value="none">静音</option></select></label>
-              <label>贴纸<select id="quickStickers"><option value="keep">保留已有贴纸</option><option value="one">添一个表情</option><option value="many">贴纸派对</option></select></label>
-              <p class="hint">识别和导出在本机完成。首次分层需约 27 MB，自动对白按需读取一支成片。除非选择静音，已有对白优先。清晰度跟随导出设置。</p>
+              <label>画面<select id="quickDesign"><option value="auto">按构图设计</option><option value="build">逐物成画</option><option value="depth">2.5D 景深</option><option value="manga">三格漫画</option></select></label>
+              <label>声音<select id="quickAudio"><option value="auto">自动匹配两句原声</option><option value="keep">使用工作台对白</option><option value="none">静音</option></select></label>
+              <label>贴纸<select id="quickStickers"><option value="keep">不添加贴纸</option><option value="one">添一个表情</option><option value="many">贴纸派对</option></select></label>
+              <p class="hint">识别和导出在本机完成。首次分层需约 27 MB，自动对白按需读取一支成片。仅处理新选的单张图片，PDF 使用第一页。清晰度跟随导出设置。</p>
             </div>
           </details>
-          <span id="quickHint">导入后，一键完成构图、运镜和配音</span>
+          <input hidden id="quickFile" type="file" aria-label="选择一张图片并自动生成视频">
+          <button id="quickBack" type="button" hidden>返回原作品</button>
+          <span id="quickHint">点 AI 一键生成，选一张新图就出片</span>
         </div>
         <section id="gallery" aria-label="鸣潮原声开场欣赏">
           <div id="cinema">
@@ -434,6 +436,6 @@
     <button class="muted" id="quickCancel">取消并返回编辑</button>
   </dialog>
   <dialog id="fastDone" aria-labelledby="fastTitle"><div class="line"><h2 id="fastTitle">开场已生成</h2><button data-dismiss aria-label="关闭成片">✕</button></div><div class="manual-body"><video controls playsinline id="fastFilm"></video><p id="autoResult"></p><div class="line"><button id="afterEdit">继续编辑</button><a id="fastSave" class="primary" download>下载 MP4</a></div></div></dialog>
-  <script type="module" src="./app.mjs?v=anime2"></script>
+  <script type="module" src="./app.mjs?v=single3"></script>
 </body>
 </html>

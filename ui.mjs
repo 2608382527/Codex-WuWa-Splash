@@ -1,5 +1,5 @@
 // Presentation only. The renderer and export state belong to app.mjs.
-import {setupGuide} from './guide/walkthrough.mjs?v=anime1';
+import {setupGuide} from './guide/walkthrough.mjs?v=single3';
 export function initUI() {
   const showGuide=setupGuide();
   const $ = (id) => document.getElementById(id);

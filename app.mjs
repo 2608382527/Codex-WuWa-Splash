@@ -14,7 +14,7 @@ import {mountMotion} from './motion-preview.mjs?v=anime1';
 import {exampleMark,exampleFile,exampleWindow,sampleLines,sampleSeconds,demoTakes,mountIdeas} from './inspiration.mjs?v=anime1';
 import {inspect,applyRepair,cropped} from './quality.mjs?v=anime1';
 import {openRetouch} from './matte-edit.mjs';
-import {initUI} from './ui.mjs?v=anime1';
+import {initUI} from './ui.mjs?v=single3';
 import {supported,openSource,storeDraft,loadDraft,clearDraft} from './lib/media.mjs?v=anime1';
 import {prepare,suggest,filmFor} from './scene.mjs?v=anime1';
 import {encode,makeBundle,installFilm,creditText,exportProfile} from './output.mjs?v=anime1';
@@ -1270,7 +1270,50 @@ function wireQuick(){
  };
  for(const id of ['quickDesign','quickAudio','quickStickers'])$(id).onchange=labels;
  document.addEventListener('pointerdown',e=>{if(prefs.open&&!prefs.contains(e.target))prefs.open=false});
- $('fastCreate').onclick=guard(quickCreate);
+ const input=$('quickFile');
+ input.accept=$('images').accept;
+ let original=null,loading=false;
+ const restore=async()=>{
+  if(!original||processing||loading)return;
+  const s=original;
+  await select(s.index,s.items);
+  resumeSnapshot(s);stylePinned=s.pinned;
+  if(s.sequence?.enabled)await sequence.restore(s.sequence);
+  original=null;$('quickBack').hidden=true;
+  showQueue();rebuild(true);revealStage();
+ };
+ $('quickBack').onclick=guard(restore);
+ $('fastCreate').onclick=()=>{
+  if(processing||loading)return;
+  input.value='';input.click();
+ };
+ input.onchange=guard(async()=>{
+  const file=input.files?.[0];
+  if(!file||processing||loading)return;
+  input.value='';
+  if(!file.size||file.size>50*1024**2)throw Error('请选择 50 MB 以内的图片。');
+  loading=true;
+  try{
+   const item={...makeItem(file),autoStyle:true,credit:await localCoverCredit(file)};
+   await picker.ready();
+   const saved=previousProject||(!src?.demo&&src?.file?snapshot():null);
+   const keep=$('quickAudio').value==='keep'&&src?snapshot():null;
+   const pinned=stylePinned;
+   await select(0,[item]);
+   if(!original&&saved)original={...saved,pinned};
+   previousProject=null;stylePinned=false;
+   $('quickBack').hidden=!original;
+   if(keep){
+    endSampleAudio();takes=keep.takes;cueTimes=keep.cueTimes;$('audio').checked=keep.audio;
+    $('speaker').value=keep.inputs[fields.indexOf('speaker')]||'';updateTakes(keep.lines);
+   }else{
+    endSampleAudio();picker.manual();takes=[null,null];cueTimes=null;
+    $('speaker').value='';$('audio').checked=false;updateTakes([{},{}]);
+   }
+   rebuild(true);
+   await quickCreate();
+  }finally{loading=false}
+ });
  $('afterEdit').onclick=()=>{done.close();revealStage()};
  done.querySelector('[data-dismiss]').onclick=()=>done.close();
  done.onclose=()=>{const v=$('fastFilm');v.pause();v.removeAttribute('src');v.load();$('fastSave').removeAttribute('href')};

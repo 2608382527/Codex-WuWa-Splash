@@ -2,7 +2,7 @@
 
 [打开在线工坊](https://2608382527.github.io/Codex-WuWa-Splash/) · [Windows 启动器 v1.2.0](https://github.com/2608382527/Codex-WuWa-Splash/releases/tag/v1.2.0) · [桌面版源码](https://github.com/2608382527/Codex-WuWa-Splash/tree/main)
 
-选一张图，点 **AI 一键生成**，在浏览器里制作带角色对白、字幕和 Codex 进度条的 MP4。也可以仔细安排先画哪一笔、如何显出主体、何时切到下一张图。无需登录，无需 API 密钥，不消耗站长的 Codex 额度。
+点 **AI 一键生成**，选择一张新图，在浏览器里制作带角色对白、字幕和 Codex 进度条的 MP4。也可以仔细安排先画哪一笔、如何显出主体、何时切到下一张图。无需登录，无需 API 密钥，不消耗站长的 Codex 额度。
 
 [一键试做](https://2608382527.github.io/Codex-WuWa-Splash/#quick) · [图文指南](https://2608382527.github.io/Codex-WuWa-Splash/#guide) · [全部 20 支有声成片](https://2608382527.github.io/Codex-WuWa-Splash/#showcase) · [二次元壁纸与视频目录](https://2608382527.github.io/Codex-WuWa-Splash/#wallpapers) · [描述生成模板](https://2608382527.github.io/Codex-WuWa-Splash/#templates)
 
@@ -13,7 +13,7 @@
 可直接进入 [灵感图库](https://2608382527.github.io/Codex-WuWa-Splash/#artwork)、[扩展语音库](https://2608382527.github.io/Codex-WuWa-Splash/#voices)、[在线搜短句](https://2608382527.github.io/Codex-WuWa-Splash/#speech)、[导入 GitHub 录音](https://2608382527.github.io/Codex-WuWa-Splash/#voice-links) 或 [添加在线语音包](https://2608382527.github.io/Codex-WuWa-Splash/#voice-pack)。从这些入口打开工坊会暂缓加载约 19 MiB 的二月示例原声。
 
 1. 首屏可直接试二月《向春而行的午后》。画面来自成片封面局部，默认按需读取该片两句原声，约 19 MiB。也可以导入自己的图或选站内封面。首次自动分层会下载约 27 MB 的模型与运行组件，支持本机显卡，超时后用轮廓与明暗继续。
-2. 打开 **一键选项**，选择按构图设计、逐物成画、三格漫画、2.5D 景深或保留当前镜头。可以静音、保留现有配音或在空白时匹配角色对白，可加贴纸。点 **AI 一键生成** 后可看成片、下载 MP4 或继续调整。
+2. 打开 **一键选项**，选择按构图设计、逐物成画、三格漫画、2.5D 景深等开场。可以静音、保留现有配音或自动匹配角色对白，可加贴纸。点 **AI 一键生成** 直接选一张图片，选完立即制作 MP4。PDF 使用第一页。取消选图不会生成。已有作品可点「返回原作品」继续编辑。要制作当前工作台的内容，请使用「导出」。
 3. **方案** 有 19 种开场和 35 款模板。在 [描述效果](https://2608382527.github.io/Codex-WuWa-Splash/#templates) 试试“三格漫画开场，第二句切镜，结尾飞出纸鹤”。本机按关键词组合现有镜头、色彩、时段和特效，先预演再用。也能并排看三个版本。
 4. **导出** 会检查尺寸、音轨、字幕和时长。可按需裁去成对黑边，或还原完整画面。另存 MP4、Codex 启动包、当前帧 PNG、字幕 SRT 或出处说明。
 
