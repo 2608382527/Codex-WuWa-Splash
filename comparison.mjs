@@ -1,4 +1,4 @@
-import {stories} from './direction.mjs?v=director3';
+import {stories} from './direction.mjs?v=director4';
 import {presets} from './styles.mjs?v=studio4';
 import {shotsFor} from './storyboard.mjs?v=director3';
 

@@ -1,4 +1,4 @@
-import {createFilm} from './film.mjs?v=director3';
+import {createFilm} from './film.mjs?v=director4';
 import {traceStill} from './trace.mjs';
 import {presets} from './styles.mjs?v=studio4';
 const cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -71,7 +71,10 @@ export function prepare(src,dimensions,points){
    const line=[];for(let i=0;i<coords.length;i+=2)line.push([coords[i]*w/a,coords[i+1]*w/a]);return line;
   });
  }
- return {width,height,w,h,photo,rect,ink,subject,art,mask};
+ // Hold the already decoded source by reference. Camera close-ups can sample
+ // its real detail without allocating another full-resolution texture.
+ const detail=fit<1?{source:src,x:(w-fw)/2,y:(h-fh)/2,w:fw,h:fh}:null;
+ return {width,height,w,h,photo,detail,rect,ink,subject,art,mask};
 }
 export function filmFor(scene,style,radius,side,dialogue,tints,rate=1,density=1,direct={}){
  const {photo,art,mask,w,h,ink,subject}=scene;
@@ -84,5 +87,5 @@ export function filmFor(scene,style,radius,side,dialogue,tints,rate=1,density=1,
  recipe.motion.detail=[ink[0]*w,ink[1]*h];
  recipe.motion.radius=radius;
  recipe.motion.zoom=clamp(520/radius*(style==='wisteria'?1.14:style==='meteor'?.9:1),2.55,8.6);
- return createFilm(style,recipe,photo,art,mask,dialogue,direct);
+ return createFilm(style,recipe,photo,art,mask,dialogue,direct,scene.detail);
 }

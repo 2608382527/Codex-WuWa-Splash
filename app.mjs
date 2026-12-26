@@ -3,22 +3,22 @@ import {mountBoard,shotsFor,reviewRanges} from './storyboard.mjs?v=director3';
 import {mountTimeline,planDialogue} from './timeline.mjs?v=director3';
 import {mountRecent} from './recent.mjs?v=director3';
 import {mountMotion} from './motion-preview.mjs?v=director3';
-import {exampleMark,exampleFile,exampleWindow,sampleLines,sampleSeconds,demoTakes,mountIdeas} from './inspiration.mjs?v=director3';
+import {exampleMark,exampleFile,exampleWindow,sampleLines,sampleSeconds,demoTakes,mountIdeas} from './inspiration.mjs?v=director4';
 import {inspect,applyRepair,cropped} from './quality.mjs?v=director3';
 import {openRetouch} from './matte-edit.mjs';
 import {initUI} from './ui.mjs?v=director3';
 import {supported,openSource,storeDraft,loadDraft,clearDraft} from './lib/media.mjs?v=atelier1';
-import {prepare,suggest,filmFor} from './scene.mjs?v=director3';
+import {prepare,suggest,filmFor} from './scene.mjs?v=director4';
 import {encode,makeBundle,installFilm,creditText} from './output.mjs?v=director3';
 import {presets} from './styles.mjs?v=studio4';
 import {mountVoices} from './voices/picker.mjs?v=director3';
 import {isolate,applySubject,cutout} from './ai/index.mjs';
-import {composition,stories} from './direction.mjs?v=director3';
-import {mountLayers} from './layers.mjs?v=director3';
+import {composition,stories} from './direction.mjs?v=director4';
+import {mountLayers} from './layers.mjs?v=director4';
 import {mountSources} from './sources.mjs?v=director3';
-import {mountComparison} from './comparison.mjs?v=director3';
-import {allShots,prepareLayers} from './overlays.mjs?v=director3';
-import {mountRecipes,download,toSRT} from './recipes.mjs?v=director3';
+import {mountComparison} from './comparison.mjs?v=director4';
+import {allShots,prepareLayers} from './overlays.mjs?v=director4';
+import {mountRecipes,download,toSRT} from './recipes.mjs?v=director4';
 import {mixVoice,trimSpeech} from './mix.mjs?v=director3';
 import {templateStrip,survey,plans,helpers} from './creative.mjs?v=director3';
 
@@ -777,10 +777,34 @@ function wire(){
  });
  window.addEventListener('pagehide',()=>{action?.abort();stopAI();stop();releaseMovie()});
 }
+// Shared entry points name a panel only. A link cannot supply a source URL,
+// grant permission, start an external search or change any existing dialogue.
+const resourceEntries=new Set(['#artwork','#voices','#speech','#voice-links','#voice-pack']);
+function openResource(){
+ const entry=location.hash;
+ if(!resourceEntries.has(entry)||processing||document.querySelector('dialog[open]'))return;
+ if(entry==='#artwork')return $('browseImages').click();
+ if(!src)return;
+ if(!gallery.hidden)showGallery(false);
+ panel('sound',true);
+ $('moreVoices').focus({preventScroll:true});
+ $('moreVoices').click();
+ if(entry==='#speech')document.querySelector('#voicesMode button:last-child').click();
+ if(entry==='#voice-links'||entry==='#voice-pack'){
+  const direct=entry==='#voice-links';
+  const section=document.querySelector(direct?'.lib-direct':'.lib-custom');
+  section.open=true;
+  if(!direct)document.querySelector('.lib-switch button:last-child').click();
+  section.querySelector('summary').focus({preventScroll:true});
+  section.scrollIntoView({block:'start'});
+ }
+}
 async function start(){
  wire();updateTakes();
  showGallery(true);
- try{await startExample()}catch(e){showGallery(true);failure(e)}
+ try{await startExample(resourceEntries.has(location.hash))}catch(e){showGallery(true);failure(e)}
+ openResource();
+ window.addEventListener('hashchange',openResource);
  try{await cacheCount()}catch{$('cacheInfo').textContent='当前浏览器未启用存储'}
 }
 function panel(id,focus=false){
@@ -880,7 +904,7 @@ async function loadExampleLines(){
   if(req===voiceLoad){voiceLoad=null;$('loadVoice').disabled=false}
  }
 }
-async function startExample(){
+async function startExample(deferAudio=false){
  if(processing)return;
  if(src?.demo){showGallery(false);return}
  toggleBusy(true);
@@ -896,7 +920,7 @@ async function startExample(){
  $('demoAudio').hidden=false;$('loadVoice').hidden=false;$('loadVoice').disabled=false;
  $('sampleState').textContent='使用二月成片的两句原声，约 19 MB。';
  $('store').hidden=true;panel('looks');history.delete(marks);rebuild();
- if(!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||''))guard(loadExampleLines)();
+ if(!deferAudio&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||''))guard(loadExampleLines)();
 }
 function check(){
  if(!src||!film)return;

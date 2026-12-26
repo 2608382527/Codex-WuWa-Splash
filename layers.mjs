@@ -1,4 +1,4 @@
-import {effects,motions,blends,allShots,effectPlan,loadLayer,labelShots,titleOf,newLayer,nextId} from './overlays.mjs?v=director3';
+import {effects,motions,blends,allShots,effectPlan,loadLayer,labelShots,titleOf,newLayer,nextId} from './overlays.mjs?v=director4';
 import {supported} from './lib/media.mjs?v=atelier1';
 const $=id=>document.getElementById(id);
 const btn=(text,fn,title=text)=>{

@@ -1,8 +1,8 @@
 // 潮绘 · 一镜一事 | Directed editions. User-supplied plates remain in the local archive.
 // Camera keys use the original 1920-wide painting coordinate system.
-import {beatClock,renderStory} from './direction.mjs?v=director3';
-import {compositor} from './overlays.mjs?v=director3';
-export function createFilm(id,recipe,photo,art,mask,voices,direct={}) {
+import {beatClock,renderStory} from './direction.mjs?v=director4';
+import {compositor} from './overlays.mjs?v=director4';
+export function createFilm(id,recipe,photo,art,mask,voices,direct={},detail=null) {
 const density=recipe.density??1,rate=recipe.rate||1;
 const m=recipe.motion,D=recipe.direction.slice();
 if(recipe.custom){
@@ -860,7 +860,7 @@ function draw(time){
  if(render){
   if(t<4.48)trace(t,cam);
   g.drawImage(render(t,cam),0,0);
- }else cam=renderStory(g,photo,t,cam,story,frame,spec.focus,direct.secondary||look,rx,accent);
+ }else cam=renderStory(g,photo,t,cam,story,frame,spec.focus,direct.secondary||look,rx,accent,detail);
  finish(g,t,cam,time);
 }
 return {out,draw,spec,W,H,configure,dispose(){render?.dispose();out.width=out.height=1}};

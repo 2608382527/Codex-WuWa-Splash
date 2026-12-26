@@ -185,13 +185,21 @@ export function beatClock(rhythm,rate,penEnd){
   return Math.max(0,local*rate);
  };
 }
-export function renderStory(g,photo,t,cam,story,frame,focus,extra,radius,accent){
+export function renderStory(g,photo,t,cam,story,frame,focus,extra,radius,accent,detail){
  const W=photo.width,H=photo.height;
  const ease=(a,b)=>{let u=cap((t-a)/(b-a));return u*u*(3-2*u)};
  const fit=(x,y,z)=>({z,tx:cap(W/2-z*x,W-W*z,0),ty:cap(H/2-z*y,H-H*z,0)});
  const mix=(a,b,u)=>a+(b-a)*u;
  const blend=(c,d,u)=>({z:mix(c.z,d.z,u),tx:mix(c.tx,d.tx,u),ty:mix(c.ty,d.ty,u)});
- const paint=c=>g.drawImage(photo,c.tx,c.ty,W*c.z,H*c.z);
+ const paint=c=>{
+  if(!detail||c.z<=1)return g.drawImage(photo,c.tx,c.ty,W*c.z,H*c.z);
+  const x=c.tx+detail.x*c.z,y=c.ty+detail.y*c.z,w=detail.w*c.z,h=detail.h*c.z;
+  // Only the padded margins need the full-frame plate. Composite transparent
+  // pixels once, against the same paper colour used when preparing the image.
+  if(x>0||y>0||x+w<W||y+h<H)g.drawImage(photo,c.tx,c.ty,W*c.z,H*c.z);
+  g.save();g.fillStyle='#f7f5ee';g.fillRect(x,y,w,h);
+  g.drawImage(detail.source,x,y,w,h);g.restore();
+ };
  const full=fit(W/2,H/2,1);
  const local=fit(...focus,cap(285/radius,1.52,3.5));
  const center=fit(...frame,1.42);
@@ -204,18 +212,42 @@ export function renderStory(g,photo,t,cam,story,frame,focus,extra,radius,accent)
  if(story==='split'){
   const u=ease(.04,2.73),join=ease(1.53,4.18),wide=ease(3.2,5.9);
   const c=blend(center,full,wide);
-  const [l,r]=focus[0]<extra[0]?[focus,extra]:[extra,focus];
-  const align=([x,y],slot)=>{const z=mix(local.z,1.56,u);return {z,tx:cap(slot*W-z*x,W-W*z,0),ty:cap(H/2-z*y,H-H*z,0)}};
-  const left=blend(align(l,.27),c,join),right=blend(align(r,.73),c,join);
-  paint(left);
-  let split;
-  if(join<1){
-   const d=(.36+.17*u)*W,k=H*.17*(1-join);
-   split={d,k,left,right};
-   g.save();g.beginPath();g.moveTo(d+k,0);g.lineTo(d-k,H);g.lineTo(W,H);g.lineTo(W,0);g.closePath();g.clip();paint(right);g.restore();
-   g.save();g.strokeStyle='#fff';g.globalAlpha=.91*(1-join);g.lineWidth=5;g.beginPath();g.moveTo(d+k,0);g.lineTo(d-k,H);g.stroke();g.restore();
+  if(join>=1){paint(c);return c}
+  // Divide along the longer axis of the two marks, including stacked portraits.
+  // Coincident marks are one shot. Never slice the same detail in half.
+  const dx=Math.abs(focus[0]-extra[0]),dy=Math.abs(focus[1]-extra[1]);
+  if(Math.hypot(dx,dy)<Math.min(W,H)*.065){
+   const shot=blend(local,c,ease(0,4.18));paint(shot);return shot;
   }
-  return {...c,split};
+  const stacked=dy>dx,i=stacked?1:0,j=1-i,A=stacked?H:W,B=stacked?W:H;
+  const [a,b]=focus[i]<=extra[i]?[focus,extra]:[extra,focus];
+  const z=mix(local.z,1.56,u);
+  // Fixed quarter-screen anchors repeat pixels when the marks are close.
+  // Keep the distance between the slots below the distance on the plate.
+  // This also keeps the crops disjoint while easing back to the master shot.
+  const gap=Math.min(A*.46,(b[i]-a[i])*z*(.86+.14*u));
+  const align=(pt,sign)=>{
+   const major=cap((A+sign*gap)/2-z*pt[i],A-A*z,0),minor=cap(B/2-z*pt[j],B-B*z,0);
+   return blend({z,tx:stacked?minor:major,ty:stacked?major:minor},c,join);
+  };
+  const left=align(a,-1),right=align(b,1);
+  const projected=(pt,view)=>pt[i]*view.z+(stacked?view.ty:view.tx);
+  const start=projected(a,left),end=projected(b,right);
+  // Keep the seam between the subjects. The tilt follows their relative
+  // heights, preventing the two crops from overlapping at either edge.
+  const d=(start+end)*.5+(end-start)*(.055*u-.033)*(1-join);
+  const k=(b[j]<a[j]?-1:1)*Math.max(0,Math.min((end-start)*.16,B*.09,d,A-d))*(1-join);
+  const xy=(m,n)=>stacked?[n,m]:[m,n],p=xy(d+k,0),q=xy(d-k,B);
+  const clip=(ctx,first)=>{
+   const edge=first?0:A;
+   ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);
+   ctx.lineTo(...xy(edge,B));ctx.lineTo(...xy(edge,0));ctx.closePath();ctx.clip();
+  };
+  paint(left);
+  g.save();clip(g,false);paint(right);g.restore();
+  g.save();g.strokeStyle='#fff';g.globalAlpha=.91*(1-join);g.lineWidth=5;
+  g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();g.restore();
+  return {...c,split:{left,right,clip}};
  }
  // An eight-blade iris, opening onto the original colours. The base plate
  // remains filled and framed even on narrow source images.

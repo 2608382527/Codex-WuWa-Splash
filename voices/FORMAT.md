@@ -4,6 +4,10 @@
 
 ## 先试示例
 
+[扩展游戏](https://2608382527.github.io/Codex-WuWa-Splash/#voices) · [在线搜短句](https://2608382527.github.io/Codex-WuWa-Splash/#speech) · [粘贴两句录音](https://2608382527.github.io/Codex-WuWa-Splash/#voice-links) · [在线语音包](https://2608382527.github.io/Codex-WuWa-Splash/#voice-pack)
+
+这些链接只打开对应工具，不包含作品、搜索词、录音地址或授权选择。从链接进入时会跳过二月示例音轨的自动加载，仍可手动载入。
+
 - 直接选「开放普通话」和一个主题。系统根据画面与模板推荐两句，点下拉菜单即可换句。语音来自 [Common Voice 22.0](spoken/SOURCES.md)。
 - 想试在线方式，在「添加自己的语音库」切到「在线索引」，点「填入公开示例」。查看[示例索引](https://github.com/2608382527/Codex-WuWa-Splash/blob/gh-pages/voices/spoken/index.json)和许可后，确认自己有权使用并点「读取并添加」。此时仅获取目录，选定主题后才读取推荐录音。
 - 想试本地方式，点「下载示例包」。在「添加自己的语音库」输入新名称，选择本地语音包，直接打开刚下载的 ZIP。也可以把整份 ZIP 放到通常的「导入语音包」入口。

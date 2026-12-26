@@ -1,6 +1,6 @@
 import {presets} from './styles.mjs?v=studio4';
-import {stories} from './direction.mjs?v=director3';
-import {effects,motions,blends,newLayer} from './overlays.mjs?v=director3';
+import {stories} from './direction.mjs?v=director4';
+import {effects,motions,blends,newLayer} from './overlays.mjs?v=director4';
 const $=id=>document.getElementById(id);
 const key='tide.personal.v1',version='tide-recipe/1';
 const num=(x,f=0,lo=0,hi=1)=>Number.isFinite(x)?Math.max(lo,Math.min(hi,x)):f;

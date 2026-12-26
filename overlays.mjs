@@ -218,10 +218,9 @@ export function compositor(mask,W,H,options){
    backCtx.setTransform(z,0,0,z,tx,ty);
    const erase=c=>backCtx.drawImage(pointMask(),c.tx,c.ty,W*c.z,H*c.z);
    if(cam.split){
-    const {left,right,d,k}=cam.split;
-    for(const [c,x] of [[left,0],[right,W]]){
-     backCtx.save();backCtx.beginPath();backCtx.moveTo(d+k,0);backCtx.lineTo(d-k,H);
-     backCtx.lineTo(x,H);backCtx.lineTo(x,0);backCtx.closePath();backCtx.clip();erase(c);backCtx.restore();
+    const {left,right,clip}=cam.split;
+    for(const c of [left,right]){
+     backCtx.save();clip(backCtx,c===left);erase(c);backCtx.restore();
     }
    }else erase(cam);
    backCtx.restore();
