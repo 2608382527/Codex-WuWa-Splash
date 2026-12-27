@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>手写开场 · 潮绘工坊</title>
+<link rel="icon" href="art/tide.png"><link rel="stylesheet" href="ink/room.css?v=1">
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="./"><img src="art/tide.webp" alt="" width="36" height="36">潮绘<span>／</span>手写开场</a><a class="back" href="./">← 图片工坊</a></div></header>
+<main>
+ <section class="view">
+  <div class="top"><h1>手写开场</h1><span class="local">仅在本机生成</span></div>
+  <div class="stage" id="stage">
+   <canvas aria-label="开场预览，点击播放或暂停" id="screen" width="1600" height="900"></canvas>
+   <div class="transport">
+    <button id="play" aria-label="播放" title="播放或暂停（空格）"><svg viewBox="0 0 20 20"><path d="M5 3L17 10 5 17Z"/></svg></button>
+    <button id="restart" aria-label="从头播放" title="从头播放"><svg viewBox="0 0 20 20" class="outline"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg></button>
+    <input type="range" min="0" max="1000" id="seek" value="550" aria-label="预览进度">
+    <output id="time">4.4 / 8.0 s</output>
+    <button id="expand" aria-label="全屏" title="切换全屏"><svg viewBox="0 0 20 20" class="outline"><path d="M8 3H3v5M12 3h5v5M8 17H3v-5M12 17h5v-5"/></svg></button>
+   </div>
+  </div>
+  <nav aria-label="分镜定位" id="shots"></nav>
+  <p id="explain">点选分镜看关键画面，拖动进度条精调预览。</p>
+ </section>
+ <section class="panel" aria-label="手写开场设置">
+  <fieldset id="settings">
+   <div class="heading"><h2>写一句欢迎语</h2><button id="reset">重置</button></div>
+   <div class="modes"><button id="typed" aria-pressed="true">输入英文</button><button id="written" aria-pressed="false">亲笔签名</button></div>
+   <div id="typeBox">
+    <input id="words" aria-label="欢迎语" value="hello world" maxlength="32" autocomplete="off" spellcheck="false" placeholder="输入英文或数字">
+    <div class="row mini"><span id="hint">英文、数字和常用标点</span><span id="count">11 / 32</span></div>
+   </div>
+   <div id="signBox" hidden>
+    <canvas id="sign" width="1080" height="390" aria-label="签名板，在此书写"></canvas>
+    <div class="row mini"><span>支持手写中文，按笔顺播放</span><button id="undo">撤笔</button><button id="clear">清空</button></div>
+   </div>
+   <div class="row"><h2>笔墨</h2><span id="paletteName">光谱</span></div>
+   <div id="palette"></div>
+   <div class="row weight"><label for="weight">笔触粗细</label><input type="range" id="weight" min="55" max="170" step="5" value="100"><output id="weightVal">100%</output></div>
+   <div class="pair">
+    <label>开场时长<select id="duration"><option value="5">5 秒 · 轻快</option><option value="6.5">6.5 秒 · 流畅</option><option value="8" selected>8 秒 · 自然</option><option value="10">10 秒 · 舒缓</option><option value="12">12 秒 · 慢写</option></select></label>
+    <label>收尾方式<select id="ending"><option value="light">浅色 Codex</option><option value="dark">深色 Codex</option><option value="hold">停在图标</option><option value="photo">展开我的图片</option></select></label>
+   </div>
+   <div id="pictureBox" hidden><button class="file" id="pictureChoose">选择图片</button><span id="picName">等比铺满，边缘可能裁切</span></div>
+   <div id="lingerBox" hidden><label>揭幕后停留<select id="linger"><option value="0">原时长</option><option value="1">多 1 秒</option><option value="2" selected>多 2 秒</option><option value="4">多 4 秒</option></select></label></div>
+   <input id="picture" type="file" accept=".png,.jpg,.jpeg,.svg,.webp,.pdf" hidden>
+   <div class="row audio"><button class="file" id="addSound">＋ 添加原声</button><span id="audioName">默认静音</span><button id="silent" hidden>移除</button></div>
+   <div id="cueBox" hidden><label>声音入点<select id="cue"><option value="0">从头</option><option value=".52">写完文字</option><option value=".79">图标出现</option><option value=".90">展开画面</option></select></label></div>
+   <input type="file" id="sound" accept="audio/*,.m4a,.ogg" hidden>
+   <hr>
+   <div class="pair">
+    <label>导出画幅<select id="format"><option value="1920x1080">横屏 · 1080p</option><option value="2560x1440">横屏 · 2K</option><option value="3840x2160">横屏 · 4K</option><option value="1920x1200">16∶10 · 1200p</option><option value="1080x1920">竖屏 · 1080p</option><option value="2160x3840">竖屏 · 4K</option><option value="2160x2160">方形 · 2160</option></select></label>
+    <label>帧率<select id="fps"><option value="30">30 帧 / 秒</option><option value="60" selected>60 帧 / 秒</option></select></label>
+   </div>
+   <div class="pair actions"><button id="make">生成 MP4</button><button id="pack">Codex 启动包</button></div>
+  </fieldset>
+  <div id="busy" hidden><progress max="1" value="0"></progress><button id="cancel">取消</button></div>
+  <a id="download" download hidden>下载成片</a>
+  <p id="message" role="status">不需要底图。启动包用于 Windows 潮绘启动器。</p>
+ </section>
+</main>
+<script type="module" src="./ink/room.mjs?v=1"></script>
+</body></html>

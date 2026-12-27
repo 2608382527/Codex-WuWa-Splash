@@ -30,7 +30,11 @@ body::after{top:50%;right:0;left:auto;transform:rotate(-21deg)}
  box-shadow:inset 0 1px 0 #ffffff2b,0 3px 7px #0c645323;transition:background .2s,box-shadow .2s}
 #fastCreate:hover{box-shadow:0 3px 15px #05564640;background:linear-gradient(130deg,#184553,#046258)}
 #fastCreate .icon{color:#ffe6b9;width:17px}
-#quickLine{display:flex;align-items:center;justify-content:flex-start;gap:13px;margin:4px 0 11px;color:#637774;font-size:12px}
+#quickLine{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px 13px;margin:4px 0 11px;color:#637774;font-size:12px}
+#inkStudio{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;border-radius:20px;padding:5px 11px;font-weight:600;background:#121426;color:#fff;text-decoration:none}
+#inkStudio .icon{width:14px;height:14px;color:#ffbe94}
+#inkStudio:after{content:'';width:25px;height:4px;border-radius:8px;background:linear-gradient(100deg,#ff7577,#ffdc82,#77e4c1,#8fb0ff,#f59ee8)}
+#inkStudio:hover{background:#302950}
 #quickPreferences{position:relative;font-size:12px}
 #quickPreferences summary{cursor:pointer;color:var(--jade);padding:4px 0;white-space:nowrap;list-style:none}
 #quickPreferences summary::before{content:'⌄';font-size:15px;line-height:0;margin-right:4px;color:var(--jade);display:inline-block;transform:translateY(-1px)}
