@@ -1,0 +1,10 @@
+{
+  "schema": "tide-ink/2",
+  "text": "hello world",
+  "turn": "night",
+  "ending": "hold",
+  "palette": "光谱",
+  "duration": 8,
+  "resolution": "1920x1080",
+  "fps": 60
+}

@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./stickers.css?v=anime1">
   <link rel="stylesheet" href="./companion.css?v=anime1">
   <link rel="stylesheet" href="./anime.css?v=signature1">
+  <link rel="stylesheet" href="./ink/spotlight.css?v=2.0">
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -63,6 +64,21 @@
       </nav>
     </div>
   </header>
+  <div role="region" class="wrap" id="inkFeature" aria-label="手写开场，一镜到底">
+    <a class="inkLead" href="./ink.html" target="_blank" rel="noopener">
+     <span class="inkKicker">潮绘 2.0 <i></i> 手写开场</span>
+     <strong>一镜到底 <span aria-hidden="true">↗</span></strong>
+    </a>
+    <div id="inkScenes">
+     <a href="./ink.html?turn=night" target="_blank" rel="noopener">一笔入夜</a>
+     <a href="./ink.html?turn=astral" target="_blank" rel="noopener">星轨穿行</a>
+     <a href="./ink.html?turn=sea" target="_blank" rel="noopener">镜海潮汐</a>
+     <a href="./ink.html?turn=petals" target="_blank" rel="noopener">樱风回廊</a>
+     <a href="./ink.html?turn=signal" target="_blank" rel="noopener">光速脉冲</a>
+     <a href="./ink.html?turn=summit" target="_blank" rel="noopener">云上追月</a>
+    </div>
+  </div>
+  <script type="module" src="./ink/spotlight.mjs?v=2.0"></script>
   <div class="wrap desk">
     <main>
       <section class="workspace" data-showcase="true" aria-label="画面与播放">
@@ -77,6 +93,7 @@
           </div>
         </div>
         <div id="quickLine">
+          <a id="inkStudio" href="./ink.html" target="_blank" rel="noopener" title="写一句签名，选择一镜到底或经典转场"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>手写开场</a>
           <details id="quickPreferences">
             <summary>一键选项 <span id="quickBadge">自动编排 · 原声</span></summary>
             <div class="quick-form">
@@ -89,7 +106,6 @@
           </details>
           <input hidden id="quickFile" type="file" aria-label="选择一张图片并自动生成视频">
           <button id="quickBack" type="button" hidden>返回原作品</button>
-          <a id="inkStudio" href="./ink.html" target="_blank" rel="noopener" title="选一句推荐、亲笔书写或导入签名，试试向右翻页等 7 种收尾"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>手写开场</a>
           <span id="quickHint">点 AI 一键生成，选一张新图就出片</span>
         </div>
         <section id="gallery" aria-label="鸣潮原声开场欣赏">

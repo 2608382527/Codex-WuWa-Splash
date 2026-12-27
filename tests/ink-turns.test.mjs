@@ -5,11 +5,11 @@ import {palettes,ornaments,suggestions} from '../ink/library.mjs';
 import {trace} from '../ink/trace.mjs';
 import {autograph,names} from '../ink/autographs.mjs';
 import {needsPaper} from '../ink/pen.mjs';
-import {defaultTurn,exitPoint,foldGeometry,timeline,transitions} from '../ink/turns.mjs';
+import {classics,defaultTurn,exitPoint,foldGeometry,timeline,transitions} from '../ink/turns.mjs';
 
 const sizes=[[1920,1080],[3840,2160],[1080,1920],[1920,1200],[2160,2160]];
-test('the default pen and the front of the page always travel right',()=>{
- assert.equal(defaultTurn,'page');
+test('classic page keeps its original swipe direction',()=>{
+ assert.equal(classics[0][0],'page');
  for(const [w,h] of sizes){
   let last=[-Infinity,-Infinity,-Infinity,-Infinity];
   for(let i=0;i<=300;i++){
@@ -25,7 +25,9 @@ test('the default pen and the front of the page always travel right',()=>{
  }
 });
 test('each animation uses ordered frames and audio cues, including the original loop',()=>{
- assert.equal(new Set(transitions.map(row=>row[0])).size,7);
+ assert.equal(defaultTurn,'night');
+ assert.equal(classics.length,7);
+ assert.equal(new Set(transitions.map(row=>row[0])).size,13);
  for(const [key] of transitions){
   const {cuts,shots,cues}=timeline(key);
   assert.equal(shots.length,4);

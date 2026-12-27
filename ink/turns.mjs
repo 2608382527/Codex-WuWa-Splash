@@ -1,5 +1,6 @@
 // The same normalized timeline drives the video, audio cues, thumbnails and preview.
-export const transitions = [
+import {travelling,isTravel,travelTimeline} from './travel.mjs?v=2.0';
+export const classics = [
   ['page','向右翻页','笔锋向右甩出，纸页从左向右卷起。'],
   ['meteor','彗星划过','一道斜光带着星屑向右飞出。'],
   ['sakura','落樱拂面','花瓣随风掀起下一幕。'],
@@ -8,8 +9,10 @@ export const transitions = [
   ['dissolve','柔光叠化','笔迹淡去，两幅画面轻轻相叠。'],
   ['loop','回锋成标','沿原来的回勾画出图标，再向外展开。']
 ];
-export const defaultTurn='page';
+export const transitions=[...travelling,...classics];
+export const defaultTurn='night';
 export function timeline(turn){
+ if(isTravel(turn))return travelTimeline();
  const old=turn==='loop';
  return {
   shots:old?[.553,.662,.851,.989]:[.30,.567,.765,.961],

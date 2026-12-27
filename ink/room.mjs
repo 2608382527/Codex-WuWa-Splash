@@ -1,7 +1,9 @@
-import {createInk,defaultText,supports} from './pen.mjs?v=2';
+import {createInk,defaultText,supports} from './pen.mjs?v=2.0';
 import {limit} from './hand.mjs?v=2';
 import {palettes,ornaments,suggestions} from './library.mjs?v=2';
-import {defaultTurn,timeline,transitions} from './turns.mjs?v=2';
+import {defaultTurn,timeline,transitions} from './turns.mjs?v=2.0';
+import {isTravel,travelling} from './travel.mjs?v=2.0';
+import {recipe,readRecipe,maxDraftBytes} from './recipe.mjs?v=2.0';
 import {autograph,names} from './autographs.mjs?v=2';
 import {encode,makeBundle} from '../output.mjs?v=anime1';
 import {openSource} from '../lib/media.mjs?v=anime1';
@@ -10,12 +12,23 @@ const $=id=>document.getElementById(id);
 const canvas=$('screen'),pen=$('sign'),ctx=pen.getContext('2d');
 let mode='typed',palette=0,picture=null,rawSound=null,free=[],pointer,draw,clock=.567,
     raf=0,start=0,fresh=true,job=null,url=null,context,voice,available=false;
-let turn=defaultTurn,ornament='none',custom=[...palettes[0][1]],single='#ade5ff',solid=false;
+const params=new URLSearchParams(location.search);
+const first=params.get('turn');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let eco=params.get('eco')==='1'||reduced.matches||navigator.connection?.saveData===true,lastPaint=-Infinity;
+let reel=null;
+let pictureName='',expectedSound='';
+let turn=transitions.some(([id])=>id===first)?first:defaultTurn,ornament='none',custom=[...palettes[0][1]],single='#ade5ff',solid=false;
 let study='',imported=[],mask=null,tracer,traceError='',frameJob=0;
 const base=()=>Number($('duration').value);
 const seconds=()=>base()+($('ending').value==='photo'?Number($('linger').value):0);
 const offset=()=>rawSound?base()*timeline(turn).cues[$('cue').value]:0;
-const jump=i=>timeline(turn).shots[i]*base()/seconds();
+function frames(){
+ const {shots}=timeline(turn);
+ if(isTravel(turn)&&$('ending').value==='hold')shots[2]=.777;
+ return shots
+}
+const jump=i=>frames()[i]*base()/seconds();
 const dimensions=()=>$('format').value.split('x').map(Number);
 const colors=()=>palette>=0?palettes[palette][1]:solid?[single,single]:custom;
 const pressed=(el,yes)=>el.setAttribute('aria-pressed',String(yes));
@@ -54,8 +67,15 @@ function stop(){
  if(voice){voice.stop();voice.disconnect();voice=null}
 }
 function frame(t){
- at((t-start)/(seconds()*1000));
- if(clock<1)raf=requestAnimationFrame(frame);else stop()
+ const position=(t-start)/(seconds()*1000);
+ const step=1000/(eco?24:60);
+ if(position>=1||t-lastPaint>=step-.5){
+  at(position);
+  lastPaint=Number.isFinite(lastPaint)?Math.min(t,lastPaint+step*Math.max(1,Math.floor((t-lastPaint+.5)/step))):t
+ }
+ if(clock<1)raf=requestAnimationFrame(frame);
+ else if(reel)compareAt(reel.i+1);
+ else stop()
 }
 function startPreview(from=0){
  if(job||!available||$('settings').disabled)return;
@@ -64,22 +84,34 @@ function startPreview(from=0){
   context.resume().catch(()=>{});
   voice=scheduleAudio(context,clock*seconds())
  }
- playIcon(true);start=performance.now()-clock*seconds()*1000;raf=requestAnimationFrame(frame)
+ lastPaint=-Infinity;playIcon(true);start=performance.now()-clock*seconds()*1000;raf=requestAnimationFrame(frame)
 }
 const toggle=()=>raf?stop():startPreview((fresh||clock>=.999)?0:clock);
 $('play').onclick=canvas.onclick=toggle;$('restart').onclick=()=>startPreview();
 $('seek').oninput=()=>{stop();fresh=false;at(+$('seek').value/1000)};
 $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen()}catch{tell('当前浏览器不支持全屏，请横屏预览。')}};
 document.addEventListener('keydown',e=>{
+ if(reel&&e.code==='Escape'){e.preventDefault();finishComparison();return}
+ if(reel&&['ArrowLeft','ArrowRight'].includes(e.code)&&e.target!==$('seek')){
+  e.preventDefault();compareAt(Math.max(0,reel.i+(e.code==='ArrowLeft'?-1:1)));return
+ }
  if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,textarea,select,button,a')){e.preventDefault();toggle()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 
 function playTail(){
  if(!available||job)return;
- startPreview(jump(1))
+ startPreview(isTravel(turn) ? .411*base()/seconds():jump(1))
 }
 $('tail').onclick=playTail;
+pressed($('eco'),eco);
+$('eco').onclick=()=>{
+ if(job||$('settings').disabled)return;
+ const running=!!raf,pos=clock,wasFresh=fresh;
+ eco=!eco;pressed($('eco'),eco);
+ render(pos*seconds()/base(),true);fresh=wasFresh;
+ if(running)startPreview(pos)
+};
 for(let i=0;i<4;i++){
  const b=button($('shots'),'','',()=>{stop();fresh=false;at(jump(i))});
  const thumb=document.createElement('canvas'),caption=document.createElement('span');
@@ -95,28 +127,33 @@ function checkInput(conf){
  $('hint').classList.toggle('error',bad);
  const blank=mode!=='typed'&&!conf.free?.length,noImage=conf.ending==='photo'&&!picture;
  $('pictureBox').hidden=$('lingerBox').hidden=conf.ending!=='photo';
- $('cueBox').hidden=!rawSound;
- $('cue').options[2].textContent=turn==='loop'?'图标出现':turn==='page'?'开始翻页':'开始转场';
+ $('cueBox').hidden=!rawSound&&!expectedSound;
+ $('cue').options[2].textContent=isTravel(turn)?'镜头向右':turn==='loop'?'图标出现':turn==='page'?'开始翻页':'开始转场';
  $('cue').options[3].textContent=conf.ending==='hold'?'图标定格':'下一页显现';
  if(rawSound)tell('原声在 '+offset().toFixed(2)+' 秒进入。'+(offset()+rawSound.duration>seconds()?'超过片长的部分会截短并淡出。':''));
  for(const key of ['size','weight'])$(key+'Val').value=$(key).value+'%';
  available=!bad&&!blank&&!noImage;
  $('shots').inert=!available;
- for(const id of ['play','make','pack','restart','tail','seek'])$(id).disabled=!available;
+ for(const id of ['play','make','pack','restart','tail','seek','playSix'])$(id).disabled=!available;
+ if(expectedSound){
+  $('make').disabled=$('pack').disabled=true;
+  tell('预览暂时静音。请补选 '+expectedSound+'，或移除原声再导出。',true)
+ }
  let prompt='';
  if(bad)prompt='输入英文，或切换到亲笔签名';
  if(blank)prompt=mode==='written'?'在签名板上写一笔':traceError||'选择一张签名图片';
- if(!available)tell(prompt||'请先选择下一页的图片。',true);
+ if(!available)tell(prompt||'请先选择收尾图片。',true);
  return prompt
 }
-function render(position=timeline(turn).shots[1]){
+function render(position=timeline(turn).shots[isTravel(turn)?0:1],preserve=false){
  cancelAnimationFrame(frameJob);frameJob=0;
- stop();fresh=true;invalidate();
- const conf=config(),[w,h]=dimensions(),scale=Math.min(1,1680/Math.max(w,h));
+ stop();fresh=true;if(!preserve)invalidate();
+ const conf=config(),[w,h]=dimensions(),scale=Math.min(1,(eco?960:1680)/Math.max(w,h));
  const prompt=checkInput(conf);
- const {shots,labels}=timeline(turn);
+ const shots=frames(),{labels}=timeline(turn);
+ if(isTravel(turn)&&conf.ending==='hold')labels[2]='勾勒';
  if(conf.ending==='hold')labels[3]='定格';
- if(turn!=='page'&&turn!=='loop')labels[2]='转场';
+ if(!isTravel(turn)&&turn!=='page'&&turn!=='loop')labels[2]='转场';
  if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
  }
@@ -149,22 +186,57 @@ function queueRender(){
 
 // The miniature previews are rendered by the actual transitions. Picking a
 // card replays the last part without making people watch the greeting again.
+const lastPick={modern:defaultTurn,classic:'page'};
 function syncTurn(){
- for(const [i,[key,,hint]] of transitions.entries()){
-  pressed($('turns').children[i],turn===key);
-  if(turn===key)$('turnInfo').textContent=hint
+ const modern=isTravel(turn),group=modern?'modern':'classic';
+ lastPick[group]=turn;$('turns').dataset.group=group;
+ pressed($('modern'),modern);pressed($('classic'),!modern);
+ for(const [i,[key,name,hint]] of transitions.entries()){
+  const card=$('turns').children[i];card.hidden=isTravel(key)!==modern;
+  pressed(card,turn===key);
+  if(turn===key){$('turnName').textContent=name;$('turnInfo').textContent=hint}
  }
 }
+// A comparison borrows the stage. Restore the editor, including its
+// download, playhead, and active tab, even if the preview is interrupted.
+function freezeComparison(on){
+ for(const el of [document.querySelector('.panel'),document.querySelector('.family'),$('turns')])el.inert=on;
+ pressed($('playSix'),on)
+}
+function finishComparison(){
+ if(!reel)return;
+ const back=reel;reel=null;stop();freezeComparison(false);
+ $('playSix').textContent='连播六款';
+ turn=back.turn;lastPick.modern=back.modern;syncTurn();
+ render(back.clock*seconds()/base(),true);fresh=back.fresh;
+ tell(back.message,back.error)
+}
+function compareAt(i){
+ if(i>=travelling.length){finishComparison();return}
+ reel.i=i;turn=travelling[i][0];syncTurn();
+ $('playSix').textContent='停止 '+(i+1)+' / '+travelling.length;
+ render(0,true);startPreview()
+}
+$('playSix').onclick=()=>{
+ if(reel){finishComparison();return}
+ if(frameJob)render();
+ if(job||!available||$('settings').disabled)return;
+ reel={turn,clock,modern:lastPick.modern,fresh,message:$('message').textContent,error:$('message').classList.contains('error')};
+ freezeComparison(true);compareAt(0)
+};
+function pickTurn(key){
+ if(job||$('settings').disabled)return;
+ turn=key;syncTurn();render(timeline(turn).shots[isTravel(turn)?1:2]);
+ if(!reduced.matches&&!eco)playTail()
+}
+for(const family of ['modern','classic'])$(family).onclick=()=>pickTurn(lastPick[family]);
 for(const [key,name,hint] of transitions){
- const b=button($('turns'),'',name,()=>{
-  if(job||$('settings').disabled)return;
-  turn=key;syncTurn();render(timeline(turn).shots[2]);
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)playTail()
- });
+ const b=button($('turns'),'',name,()=>pickTurn(key));
  b.title=hint;
- const thumb=document.createElement('canvas');thumb.width=192;thumb.height=100;
- const preview=createInk(thumb,{text:'hello',turn:key,duration:1});
- preview(({loop:.827,orbit:.746,manga:.754,dissolve:.718})[key]??.759);
+ const thumb=document.createElement('canvas');thumb.width=256;thumb.height=138;
+ const preview=createInk(thumb,{text:'hello',turn:key,duration:1,ending:'hold'});
+ preview(({night:.531,astral:.652,sea:.626,petals:.646,signal:.654,summit:.646,
+   loop:.827,orbit:.746,manga:.754,dissolve:.718})[key]??.759);
  const label=document.createElement('span');label.textContent=name;
  b.append(thumb,label)
 }
@@ -346,7 +418,7 @@ $('pictureChoose').onclick=()=>$('picture').click();
 $('picture').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  e.target.value='';$('settings').disabled=true;stop();let media;
- try{media=await openSource(file);picture=await media.render(1);$('picName').textContent=file.name+(media.count>1?' · 第一页':'');render(.98)}
+ try{media=await openSource(file);picture=await media.render(1);pictureName=file.name;$('picName').textContent=file.name+(media.count>1?' · 第一页':'');render(.98)}
  catch(err){tell(err.message,true)}
  finally{$('settings').disabled=false;await media?.dispose()}
 };
@@ -359,16 +431,16 @@ $('sound').onchange=async e=>{
   context??=new AudioContext({sampleRate:48000});
   const a=await context.decodeAudioData(await f.arrayBuffer());
   if(a.duration>60||a.duration<.1)throw Error('请选 0.1 至 60 秒的音频。');
-  if(!rawSound)$('cue').value=$('ending').value==='photo'?'show':'start';
-  rawSound=a;$('audioName').textContent=f.name;$('silent').hidden=false;render();
+  if(!rawSound&&!expectedSound)$('cue').value=$('ending').value==='photo'?'show':'start';
+  expectedSound='';rawSound=a;$('audioName').textContent=f.name;$('silent').hidden=false;render();
 
  }catch(err){tell(err.name==='EncodingError'?'音频无法解码，请换 MP3、WAV 或 M4A。':err.message,true)}
  finally{$('settings').disabled=false}
 };
-function clearSound(){rawSound=null;$('audioName').textContent='默认静音';$('silent').hidden=true}
+function clearSound(){expectedSound='';rawSound=null;$('audioName').textContent='默认静音';$('silent').hidden=true}
 $('silent').onclick=()=>{clearSound();render()};
 $('reset').onclick=()=>{
- clearSound();free=[];sketch();palette=0;picture=null;
+ clearSound();free=[];sketch();palette=0;picture=null;pictureName='';
  turn=defaultTurn;syncTurn();selectMark('none');group(0);openIdeas(false);
  custom=[...palettes[0][1]];solid=false;single='#ade5ff';$('customBox').hidden=true;syncStops();
  study='';$('useTrace').hidden=true;$('traceHint').hidden=false;
@@ -376,8 +448,63 @@ $('reset').onclick=()=>{
  tracer?.terminate();tracer=null;mask=null;imported=[];traceError='';$('traceBox').hidden=true;
  $('signChoose').textContent='＋ 选择签名图片';$('traceHint').textContent='支持 PNG、JPG、WebP、SVG。推荐白底黑字或透明底，按轮廓估算笔顺。';
  $('picName').textContent='等比铺满，边缘可能裁切';
- for(const [k,v] of Object.entries({words:defaultText,paper:'auto',size:100,weight:100,duration:8,linger:2,cue:'start',ending:'light',format:'1920x1080',fps:60}))$(k).value=v;
+ for(const [k,v] of Object.entries({words:defaultText,paper:'auto',size:100,weight:100,duration:8,linger:2,cue:'start',ending:'hold',format:'1920x1080',fps:60}))$(k).value=v;
  pickMode('typed')
+};
+
+// A draft is data. Loading one never fetches a URL or tries to read a local file.
+function captureDraft(){
+ const conf=config();
+ const input=mode==='typed'?{text:conf.text}:mode==='imported'&&study?{signature:study}:{strokes:conf.free};
+ return recipe({...input,...(palette<0?{colors:conf.colors}:{palette:palettes[palette][0]}),
+  ornament,turn,weight:+$('weight').value,size:+$('size').value,paper:conf.paper,
+  duration:base(),ending:conf.ending,linger:+$('linger').value,cue:$('cue').value,
+  resolution:$('format').value,fps:+$('fps').value,
+  ...(conf.ending==='photo'&&pictureName?{image:pictureName}:{}),
+  ...(rawSound||expectedSound?{audio:expectedSound||$('audioName').textContent}:{})})
+}
+function importDraft(r){
+ stop();clearSound();picture=null;pictureName=r.image||'';
+ expectedSound=r.audio||'';free=[];imported=[];mask=null;traceError='';tracer?.terminate();tracer=null;
+ study=r.signature||'';turn=r.turn;syncTurn();
+ const values={words:r.text||defaultText,paper:r.paper,size:r.size,weight:r.weight,
+  duration:r.duration,linger:r.ending==='photo'?r.linger:2,ending:r.ending,format:r.resolution,fps:r.fps,cue:r.cue};
+ for(const [key,value] of Object.entries(values))$(key).value=value;
+ palette=palettes.findIndex(([name])=>name===r.palette);
+ custom=[...(r.colors||palettes[palette][1])];single=custom[0];solid=palette<0&&custom.every(c=>c===single);
+ $('customBox').hidden=palette>=0&&r.paper==='auto';syncStops();selectMark(r.ornament);openIdeas(false);
+ $('signChoose').textContent='＋ 选择签名图片';$('traceBox').hidden=$('useTrace').hidden=true;
+ $('traceHint').hidden=!!study;
+ $('traceHint').textContent=r.strokes?'已导入方案中的笔迹，可重新选择签名图片。':'可以直接选择模板，或导入一张签名图片。';
+ for(const [i,b] of Array.from($('tracings').children).entries())pressed(b,names[i]===study);
+ // Points imported from a raster may exceed the tablet bounds: preserve
+ // their original coordinate space for the lettering engine.
+ const onPad=r.strokes?.every(line=>line.every(([x,y])=>x>=0&&y>=0&&x<=540&&y<=195));
+ if(onPad)free=r.strokes;else if(r.strokes)imported=r.strokes;
+ sketch();
+ $('picName').textContent=pictureName?'重新选择 '+pictureName:'等比铺满，边缘可能裁切';
+ if(expectedSound){$('audioName').textContent='重新选择 '+expectedSound;$('silent').hidden=false}
+ pickMode(onPad?'written':study||r.strokes?'imported':'typed');
+ if(available&&!expectedSound)tell('方案已导入，点击播放即可查看。')
+}
+$('saveDraft').onclick=()=>{
+ if(job||$('settings').disabled)return;
+ try{
+  const r=captureDraft(),blob=new Blob([JSON.stringify(r)],{type:'application/json'});
+  if(blob.size>maxDraftBytes)throw Error('方案超过 1 MB，请精简签名。');
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tide-'+r.turn+'.tide.json';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  tell('已保存方案'+(r.strokes?'，包含你的笔迹':'')+'。'+(r.image||r.audio?'素材请另行保留。':'可在网页或本机 MCP 中打开。'))
+ }catch(e){tell(e.message,true)}
+};
+$('openDraft').onclick=()=>{if(!job&&!$('settings').disabled)$('draft').click()};
+$('draft').onchange=async e=>{
+ const file=e.target.files[0];if(!file||job||$('settings').disabled)return;
+ e.target.value='';stop();$('settings').disabled=true;
+ try{
+  if(file.size>maxDraftBytes)throw Error('请选择 1 MB 以内的方案。');
+  const r=readRecipe(await file.text());importDraft(r)
+ }catch(e){tell(e.message,true)}finally{$('settings').disabled=false}
 };
 function scheduleAudio(ac,from){
  const node=ac.createBufferSource(),level=ac.createGain(),now=ac.currentTime;
@@ -398,7 +525,8 @@ async function mix(length){
 async function save(pack){
  if(frameJob)render();
  if(job||!available||$('settings').disabled)return;
- stop();invalidate();$('turns').inert=true;const conf=config(),duration=seconds(),[width,height]=dimensions(),fps=+$('fps').value;
+ if(expectedSound)return;
+ stop();invalidate();$('looks').inert=true;document.querySelector('.handoff').inert=true;const conf=config(),duration=seconds(),[width,height]=dimensions(),fps=+$('fps').value;
  job=new AbortController();const signal=job.signal;
  $('busy').hidden=false;$('settings').disabled=true;$('busy').firstElementChild.value=0;
  const target=document.createElement('canvas');target.width=width;target.height=height;
@@ -408,14 +536,14 @@ async function save(pack){
   progress(0);
   const video=await encode({canvas:target,draw:paint,duration,framesPerSecond:fps,audio,signal,progress});
   const title=mode==='typed'?conf.text.replace(/\s+/g,' '):mode==='imported'&&study?study:'手写签名';
-  const file=pack?await makeBundle(video,{title,style:'ink',width,height,fps,duration,story:'signature',fit:'contain',audio:!!audio}):video;
+  const file=pack?await makeBundle(video,{title,style:'ink',turn:conf.turn,width,height,fps,duration,story:'signature',fit:'contain',audio:!!audio}):video;
   signal.throwIfAborted();url=URL.createObjectURL(file);
   const a=$('download');a.href=url;a.download='潮绘-'+title.replace(/[^a-z0-9一-龥._-]+/gi,'-')+(pack?'.zip':'.mp4');
   a.textContent='下载 '+(pack?'启动包':'MP4')+' · '+(file.size/1048576).toFixed(1)+' MB';a.hidden=false;
   tell(pack?'解压后查看 README.txt。仅使用空闲槽位，保留已有作品。':'已完成 · '+width+' × '+height+' · '+fps+' 帧 / 秒');
   a.focus({preventScroll:true})
  }catch(err){tell(signal.aborted?'已取消。可以继续编辑。':err.message,!signal.aborted)}
- finally{job=null;$('turns').inert=false;$('busy').hidden=true;$('settings').disabled=false;target.width=1}
+ finally{job=null;$('looks').inert=false;document.querySelector('.handoff').inert=false;$('busy').hidden=true;$('settings').disabled=false;target.width=1}
 }
 $('make').onclick=()=>save(false);$('pack').onclick=()=>save(true);$('cancel').onclick=()=>job?.abort();
 syncTurn();selectMark('none');group(0);swatches();render();

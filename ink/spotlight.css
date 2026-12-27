@@ -1,0 +1,23 @@
+#inkFeature{--sky:#101123;display:flex;flex-direction:row;align-items:stretch;gap:12px;margin:13px auto 0;border:1px solid #242840;border-radius:18px;padding:9px 12px;color:#f6f5ff;background:radial-gradient(ellipse at 3% 10%,#37305c99,transparent 39%),linear-gradient(98deg,#191831,#0c0d19 70%);box-shadow:0 7px 20px #2e254013;min-width:0;isolation:isolate}
+#inkFeature a{color:inherit;text-decoration:none;font-weight:500;position:relative}
+#inkFeature a:focus-visible{outline:2px solid #8afbed;outline-offset:-3px}
+#inkFeature .inkLead{display:flex;flex-direction:column;justify-content:center;gap:3px;flex:none;white-space:nowrap;padding:0 13px 0 9px;border-radius:10px}
+#inkFeature .inkLead strong{font-size:clamp(17px,1.5vw,22px);line-height:1.4;letter-spacing:.045em}
+#inkFeature .inkLead strong span{color:#f5cfff;margin-left:3px}
+#inkFeature .inkKicker{font-size:11px;display:flex;gap:6px;align-items:center;letter-spacing:.04em;color:#d5d0f9}
+#inkFeature .inkKicker i{display:inline-block;width:12px;height:2px;background:linear-gradient(90deg,#ff9f96,#7ffbd5,#f7a6ff);border-radius:2px}
+#inkScenes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;flex:1;min-width:0}
+#inkScenes a{border-radius:10px;display:flex;background:#080913;min-width:0;overflow:hidden;align-items:center;flex-direction:column;border:1px solid #ffffff1c;color:#e3e2fb;gap:0;font-size:12px;padding-bottom:4px;justify-content:center;transition:border-color .2s}
+#inkScenes a:is(:hover,:focus-visible){border-color:#cbb6ff;color:white}
+#inkScenes canvas{display:block;width:100%;height:clamp(42px,4.5vw,62px);object-fit:cover;pointer-events:none;mask-image:linear-gradient(#000 86%,transparent)}
+@media(max-width:1130px){
+ #inkFeature{gap:6px;padding:7px}#inkScenes{gap:6px}#inkFeature .inkLead{padding:0 7px}
+}
+@media(max-width:800px){
+ #inkFeature{display:block;padding:8px 10px;margin-top:8px;border-radius:14px}
+ #inkFeature .inkLead{flex-direction:row;justify-content:space-between;align-items:center;padding:0 2px 7px}
+ #inkFeature .inkLead strong{font-size:14px}
+ #inkScenes{display:flex;scroll-snap-type:x proximity;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#524978 transparent}
+ #inkScenes a{min-width:98px;flex:1;scroll-snap-align:start;font-size:11px;border-radius:8px}
+ #inkScenes canvas{height:40px}
+}

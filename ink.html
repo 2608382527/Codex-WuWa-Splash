@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
-<meta name="description" content="在浏览器里写一句开场白，给签名加上星轨、樱花和渐变笔墨，向右翻页，导出 4K 视频。">
-<title>手写开场 · 潮绘工坊</title>
-<link rel="icon" href="art/tide.png"><link rel="stylesheet" href="ink/room.css?v=2">
+<meta name="description" content="在浏览器里写一句开场白，给签名加上星轨、樱花和渐变笔墨，一笔向右穿过夜色，连成 Codex 图标。浏览器和本地 MCP 共用同一份方案，可导出 4K 视频。">
+<title>手写开场 · 潮绘 2.0</title>
+<link rel="icon" href="art/tide.png"><link rel="stylesheet" href="ink/room.css?v=2.0">
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="./"><img src="art/tide.webp" alt="" width="36" height="36">潮绘<span>／</span>手写开场</a><a class="back" href="./">← 图片工坊</a></div></header>
+<header><div class="bar"><a class="brand" href="./"><img src="art/tide.webp" alt="" width="36" height="36">潮绘 <b class="version">2.0</b><span>／</span>手写开场</a><a class="back" href="./">← 图片工坊</a></div></header>
 <main>
  <section class="view">
   <div class="top">
-   <h1>手写开场</h1><span class="local">仅在本机生成</span>
+   <h1 id="turnName">一笔入夜</h1><span class="local">本机生成</span>
+   <button id="eco" aria-pressed="false" title="只调整预览至最长边 960 像素、最高 24 帧，导出画质不变">轻量预览</button>
    <button aria-label="只看收尾" id="tail" title="跳过写字，直接播放收尾"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l10-7ZM17 5h2v14h-2z"/></svg>只看收尾</button>
   </div>
   <div class="stage" id="stage">
@@ -26,13 +27,22 @@
     <button id="expand" aria-label="全屏" title="切换全屏"><svg viewBox="0 0 20 20" class="outline"><path d="M8 3H3v5M12 3h5v5M8 17H3v-5M12 17h5v-5"/></svg></button>
    </div>
   </div>
+  <div id="looks">
+   <div class="turnHead">
+    <div class="family" role="group" aria-label="选择收笔类型">
+     <button id="modern" aria-pressed="true">一镜到底 <small>6</small></button>
+     <button id="classic" aria-pressed="false">经典转场 <small>7</small></button>
+    </div>
+    <span id="turnInfo" aria-live="polite"></span>
+    <button id="playSix" aria-pressed="false" title="用当前签名和笔墨依次预览六款，左右键切换，Esc 退出">连播六款</button>
+   </div>
+   <div role="group" aria-label="收笔转场" id="turns"></div>
+  </div>
   <nav aria-label="分镜定位" id="shots"></nav>
-  <div class="turnHead"><h2>收笔转场</h2><span id="turnInfo"></span></div>
-  <div role="group" aria-label="收笔转场" id="turns"></div>
  </section>
  <section class="panel" aria-label="手写开场设置">
   <fieldset id="settings">
-   <div class="heading"><h2>我的签名</h2><button id="reset" title="恢复默认的 hello world 和向右翻页">恢复默认</button></div>
+   <div class="heading"><h2>我的签名</h2><button id="reset" title="恢复默认的 hello world 和一笔入夜">恢复默认</button></div>
    <div class="modes" role="group" aria-label="签名来源"><button id="typed" aria-pressed="true">输入英文</button><button id="written" aria-pressed="false">亲笔签名</button><button id="imported" aria-pressed="false">导入签名</button></div>
    <div id="typeBox">
     <div class="wordsBox">
@@ -81,7 +91,7 @@
    <hr>
    <div class="pair">
     <label>开场时长<select id="duration"><option value="5">5 秒 · 轻快</option><option value="6.5">6.5 秒 · 流畅</option><option value="8" selected>8 秒 · 自然</option><option value="10">10 秒 · 舒缓</option><option value="12">12 秒 · 慢写</option></select></label>
-    <label>下一页<select id="ending"><option value="light">浅色 Codex</option><option value="dark">深色 Codex</option><option value="hold">停在图标</option><option value="photo">我的图片</option></select></label>
+    <label>收尾画面<select id="ending"><option value="light">浅色 Codex</option><option value="dark">深色 Codex</option><option value="hold" selected>停在图标</option><option value="photo">我的图片</option></select></label>
    </div>
    <div id="pictureBox" hidden><button class="file" id="pictureChoose">选择图片</button><span id="picName">等比铺满，边缘可能裁切</span></div>
    <div id="lingerBox" hidden><label>画面停留<select id="linger"><option value="0">原时长</option><option value="1">多 1 秒</option><option value="2" selected>多 2 秒</option><option value="4">多 4 秒</option></select></label></div>
@@ -99,7 +109,17 @@
   <div id="busy" hidden><progress max="1" value="0"></progress><button id="cancel">取消</button></div>
   <a id="download" download hidden>下载成片</a>
   <p id="message" role="status">不需要底图。启动包用于 Windows 潮绘启动器。</p>
+  <section class="handoff" aria-label="方案传递">
+   <div class="row"><h2>我的方案</h2><button id="openDraft">导入方案</button><button id="saveDraft">保存方案</button></div>
+   <input type="file" id="draft" accept=".json,application/json" hidden>
+   <details>
+    <summary>和 Codex 本机 MCP 接着做</summary>
+    <p>保存 .tide.json，放进潮绘的 input 文件夹。让 Codex 用 tide-splash 读这份方案，换一个镜头或导出 4K 启动包。</p>
+    <p>方案含文字或你的笔迹，只记录图片和原声的文件名。需要时把素材放入同一文件夹。回到网页导入方案时，重新选择素材。</p>
+    <a href="./mcp-guide.html" target="_blank" rel="noopener">连接方法与指令示例 ↗</a>
+   </details>
+  </section>
  </section>
 </main>
-<script type="module" src="./ink/room.mjs?v=2"></script>
+<script type="module" src="./ink/room.mjs?v=2.0"></script>
 </body></html>

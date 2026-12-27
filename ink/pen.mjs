@@ -1,6 +1,8 @@
+import {isTravel,badgePath,track,motion,pointAt,moments} from './travel.mjs?v=2.0';
+import {landscape,light,star} from './scenery.mjs?v=2.0';
 import {byLength,defaultText,lettering,measure,sample} from './hand.mjs?v=2';
 import {palettes} from './library.mjs?v=2';
-import {cap,ease as curve,colorsOn as stops,defaultTurn,exitPoint,reveal,timeline} from './turns.mjs?v=2';
+import {cap,ease as curve,colorsOn as stops,defaultTurn,exitPoint,reveal,timeline} from './turns.mjs?v=2.0';
 export {defaultText,lettering,supports} from './hand.mjs?v=2';
 export {palettes} from './library.mjs?v=2';
 export const sections=timeline(defaultTurn).cuts;
@@ -114,9 +116,10 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
  const g=canvas.getContext('2d',{alpha:false}),w=canvas.width,h=canvas.height;
  const type=lettering(text,free,{aspect:w/h,ornament});
  const {size,mx,my,tx,ty,pen}=measure(type,w,h,scale,weight,!!free?.length);
+ const walk=isTravel(turn)?track({width:w,height:h,x:tx,y:ty,key:turn}):null;
  const old=turn==='loop',R=min(w*.112,h*.116);
  const linear=(a,b)=>stops(g.createLinearGradient(a,0,b,0),colors);
- const plate=()=>endPlate(g,w,h,ending,picture,colors,old);
+ const plate=()=>endPlate(g,w,h,ending,picture,colors,old||!!walk);
  const bg=g.createRadialGradient(w*.52,h*.39,0,w*.52,h*.39,max(w,h)*.68);
  const ivory=paper==='ivory'||(paper==='auto'&&needsPaper(colors));
  bg.addColorStop(0,ivory?'#fffdfa':'#0d0e19');bg.addColorStop(.65,ivory?'#f7f4f0':'#06070f');bg.addColorStop(1,ivory?'#f1ede9':'#030409');
@@ -185,11 +188,80 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
   }
   g.restore()
  }
+ function longTake(t){
+  if(t>=moments.finish&&ending!=='hold'){plate();return}
+  const m=motion(walk,t),{r,end,route}=walk;
+  const cx=w/2-m.camera,cy=h/2;
+  const night=curve(.43,.685,t),shine=curve(.40,.57,t)*(1-curve(.744,.879,t));
+  if(ivory&&night>0){
+   g.save();g.fillStyle='#070812';g.globalAlpha=night;g.fillRect(0,0,w,h);g.restore()
+  }
+  landscape(g,walk,m,t,colors,shine);
+  g.save();g.translate(cx,cy);g.lineCap=g.lineJoin='round';
+  if(cx+type.width*size/2+pen>=0)drawText(t*(.54/moments.write));
+  if(t<moments.launch){g.restore();return}
+  const markColors=needsPaper(colors)?colors.map(c=>{
+   return '#'+[1,3,5].map(k=>Math.round(143+parseInt(c.slice(k,k+2),16)*.437).toString(16).padStart(2,'0')).join('')
+  }):colors;
+  if(m.trim<m.head){
+   const line=g.createLinearGradient(tx,ty,end+badgePath.points[0][0]*r,badgePath.points[0][1]*r);
+   stops(line,[colors.at(-1),...markColors.slice(1).reverse(),markColors[0]]);
+   g.beginPath();slice(g,route,m.trim,m.head);
+   g.strokeStyle=line;g.lineWidth=lerp(pen,r*.083,curve(.47,.694,t));
+   if(turn==='sea'){
+    g.save();g.globalAlpha=.15*shine;
+    // The reflected wake belongs to the foreground water, not a second pen.
+    g.beginPath();
+    for(let j=0;j<route.points.length;j+=4){
+     const [x,y,l]=route.points[j];if(l<m.trim||l>m.head)continue;
+     const yy=.33*h-y*.44+sin(x/h*119+t*43)*r*.056;
+     g.moveTo(x,yy);g.lineTo(x+.018*w,yy)
+    }
+    g.lineWidth=r*.019;g.stroke();g.restore();
+    g.beginPath();slice(g,route,m.trim,m.head)
+   }
+   if(turn!=='night'){
+    g.save();g.globalAlpha=.085;g.lineWidth*=3.8;g.stroke();g.restore()
+   }
+   g.stroke()
+  }
+  let [px,py]=pointAt(route,m.head);
+  g.translate(end,0);
+  const open=ending==='hold'?0:curve(moments.open,moments.finish,t);
+  const radius=r+open**2*hypot(w,h)*.69;
+  if(t>=moments.join){
+   if(open>0){
+    g.save();cloud(g,radius*.987);g.clip();g.translate(-(end+cx),-cy);plate();g.restore()
+   }
+   g.save();g.scale(radius,radius);
+   const stroke=g.createLinearGradient(badgePath.points[0][0],-1,.12,1);
+   g.strokeStyle=stops(stroke,markColors);
+   g.lineWidth=r*.083/radius;
+   g.beginPath();slice(g,badgePath,0,m.length);if(m.ring>=1)g.closePath();
+   g.stroke();g.restore();
+   const [x,y]=pointAt(badgePath,m.length);px=end+x*radius;py=y*radius;
+   if(t>.788&&open<.1){
+    g.globalAlpha=curve(.788,.813,t)*(1-curve(.885,.907,t));
+    cursor(g,r,curve(.788,moments.badge,t),'#ffffff');g.globalAlpha=1
+   }
+  }
+  g.translate(-end,0);
+  if(t<moments.close+.019){
+   const alpha=curve(.471,.486,t)*(1-curve(.803,.830,t));
+   const tone=markColors.at(-1);
+   light(g,px,py,r*.305,tone,.49*alpha);
+   g.fillStyle='#fffef6';g.globalAlpha=alpha;
+   g.beginPath();g.arc(px,py,r*.039,0,2*PI);g.fill();
+   if(turn!=='night')star(g,px,py,r*.112,.8)
+  }
+  g.restore()
+ }
  return function draw(time){
   const t=cap(time/duration),u=cap((t-.645)/.24);
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
-  if(!old&&u>=1){plate();return}
+  if(!old&&!walk&&u>=1){plate();return}
   g.fillStyle=bg;g.fillRect(0,0,w,h);
+  if(walk){longTake(t);return}
   if(old){loopBack(t);return}
   const pull=turn==='page' ? .092*curve(.615,.88,t) : 0;
   g.save();g.translate(w*(.5+pull),h/2);g.lineCap=g.lineJoin='round';

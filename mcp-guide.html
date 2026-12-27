@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="./art/tide.png">
+<title>潮绘 2.0 · 把方案交给 Codex</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;color:#243c3c;background:#f3f7f6}
+main{width:min(940px,92%);margin:auto;padding-bottom:40px}
+nav,.brand{display:flex;gap:10px;align-items:center;font-weight:650}
+nav{justify-content:space-between;padding:17px 0}
+.brand img{border-radius:12px}a{color:#0a6a60;text-decoration:none}a:hover{text-decoration:underline}
+article{background:white;border:1px solid #dce9e5;border-radius:22px;padding:clamp(16px,4vw,42px);margin-top:15px}
+header{background:#0b0c17;color:white;border-radius:22px;overflow:hidden}
+header div{padding:24px 30px 5px}header p{color:#c7cde2}header img{display:block;width:100%;height:auto}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,3vw,30px)}h2{font-size:20px;line-height:1.45;margin-bottom:16px}h3{font-size:16px;margin:16px 0 6px}
+p+p{margin-top:8px}small{color:#56716d}
+strong{font-weight:650}ol{margin:0;padding-left:22px}li{margin-bottom:9px}
+code{font: .94em/1.65 Consolas,monospace;overflow-wrap:anywhere}
+pre{margin:14px 0;background:#11262d;color:#e1fcf4;border-radius:12px;padding:15px;overflow:auto;white-space:pre-wrap}
+blockquote{background:#e8f6f2;color:#124f45;border-radius:12px;padding:12px 17px;margin:10px 0}
+footer{padding:15px;text-align:center}
+</style></head>
+<body><main>
+<nav><a class="brand" href="./"><img width="34" height="34" src="./art/tide.webp" alt="">潮绘 2.0</a><a href="./ink.html">返回手写开场 →</a></nav>
+<header><div><h1>把镜头交给 Codex</h1><p>网页试笔，本机接着改。手写开场和本机 MCP 共用同一份方案。</p></div><img src="./guide/ink-night-astral.jpg" alt="上排是一笔入夜，下排是星轨穿行。笔尖向右穿过夜色，收成 Codex 图标。"></header>
+<article>
+<h2>连接后，可以直接这样说</h2>
+<blockquote>用 tide-splash 给 hello world 做一笔入夜。先看六格分镜，最后定格在图标上。</blockquote>
+<blockquote>换成「菲比」手写签名、星轨穿行和星砂配色。保留 6.5 秒，给我一份能在网页继续改的方案。</blockquote>
+<blockquote>用 input 中的 summer.tide.json 和 greet.wav，写完字后放原声。导出 4K、60 帧的 MP4 和启动包。</blockquote>
+<h3>在两端继续编辑</h3>
+<ol>
+<li>在手写开场点「保存方案」，把下载的 <code>.tide.json</code> 放进本机潮绘的 <code>input</code> 文件夹。问 Codex「用 tide_catalog 告诉我 input 在哪」就能找到。</li>
+<li>签名笔迹会保存在方案里。收尾图片和声音只记录文件名，需要一并放进 <code>input</code>。本机版支持 PNG、JPG、WebP 和 WAV、MP3、M4A、AAC、OGG、Opus、FLAC。PDF 和 SVG 收尾请用网页导出。</li>
+<li>在 Codex 中生成分镜或成片。每次导出都在 <code>renders</code> 下另建文件夹。回到网页点「导入方案」，选择其中的 <code>plan.tide.json</code>，按提示补选素材。</li>
+</ol>
+<small>启动包包含视频与安装说明。它不会改动已有的启动动画或桌面快捷方式。</small>
+</article>
+<article>
+<h2>首次连接 · Windows</h2>
+<p>已经连好 tide-splash 的电脑可跳过。只用网页创作也可以跳过。</p>
+<p>准备 Node.js 20 或更新版本、含 libx264 的 FFmpeg 和 Codex CLI。下载 <a href="https://github.com/2608382527/Codex-WuWa-Splash/tree/dev/tide-2.0" rel="noopener">开发分支</a>，解压到准备保留的文件夹。在项目根目录打开 PowerShell。</p>
+<pre><code>npm ci --prefix mcp --ignore-scripts
+$node = (Get-Command node.exe).Source
+$ff = (Get-Command ffmpeg.exe).Source
+$server = (Resolve-Path .\mcp\server.mjs).Path
+codex mcp add tide-splash --env "TIDE_FFMPEG=$ff" --env "TIDE_ECO=1" -- $node $server
+codex mcp get tide-splash</code></pre>
+<p>新建会话试用。若客户端还没有列出工具，重新打开 Codex。默认素材目录为用户主目录下的 <code>TideSplash/input</code>。需要解除连接时运行 <code>codex mcp remove tide-splash</code>，已导出的文件会保留。</p>
+<h3>哪些内容会传给 Codex</h3>
+<p>网页与本机工具通过方案文件交接。网页无法直接读取本机目录。MCP 通过标准输入输出连接，按指令把分镜图、文件名和结果路径返回给客户端。私密签名请谨慎分享。</p>
+<p>本机编码用 CPU，默认低优先级、单任务。网页「轻量预览」把播放器限制到最长边 960 像素和每秒 24 帧，导出使用单独的画质设置。</p>
+</article>
+<footer><a href="./ink.html">打开手写开场 ↗</a></footer>
+</main></body></html>
