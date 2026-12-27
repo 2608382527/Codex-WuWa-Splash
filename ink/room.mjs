@@ -1,17 +1,34 @@
-import {createInk,palettes,defaultText,supports,sections} from './pen.mjs?v=1';
+import {createInk,defaultText,supports} from './pen.mjs?v=2';
+import {limit} from './hand.mjs?v=2';
+import {palettes,ornaments,suggestions} from './library.mjs?v=2';
+import {defaultTurn,timeline,transitions} from './turns.mjs?v=2';
+import {autograph,names} from './autographs.mjs?v=2';
 import {encode,makeBundle} from '../output.mjs?v=anime1';
 import {openSource} from '../lib/media.mjs?v=anime1';
 
 const $=id=>document.getElementById(id);
 const canvas=$('screen'),pen=$('sign'),ctx=pen.getContext('2d');
-const stages=['写字','收笔','成标','揭幕'],frames=[.553,.661,.855,.98];
-let mode='typed',palette=0,picture=null,rawSound=null,free=[],pointer,draw,clock=.553,
-    raf=0,start=0,job=null,url=null,context,voice,available=false;
+let mode='typed',palette=0,picture=null,rawSound=null,free=[],pointer,draw,clock=.567,
+    raf=0,start=0,fresh=true,job=null,url=null,context,voice,available=false;
+let turn=defaultTurn,ornament='none',custom=[...palettes[0][1]],single='#ade5ff',solid=false;
+let study='',imported=[],mask=null,tracer,traceError='',frameJob=0;
 const base=()=>Number($('duration').value);
 const seconds=()=>base()+($('ending').value==='photo'?Number($('linger').value):0);
-const offset=()=>rawSound?base()*Number($('cue').value):0;
-const jump=i=>frames[i]*base()/seconds();
+const offset=()=>rawSound?base()*timeline(turn).cues[$('cue').value]:0;
+const jump=i=>timeline(turn).shots[i]*base()/seconds();
 const dimensions=()=>$('format').value.split('x').map(Number);
+const colors=()=>palette>=0?palettes[palette][1]:solid?[single,single]:custom;
+const pressed=(el,yes)=>el.setAttribute('aria-pressed',String(yes));
+function button(parent,text,name,click){
+ const b=document.createElement('button');
+ b.textContent=text;b.title=name;b.setAttribute('aria-label',name);b.onclick=click;
+ parent.append(b);return b
+}
+function config(){
+ return {text:$('words').value.trim(),free:mode==='typed'?null:mode==='written'?free:study?autograph(study):imported,
+   weight:+$('weight').value/100,scale:+$('size').value/100,turn,ornament,paper:$('paper').value,
+   duration:base(),colors:colors(),ending:$('ending').value,picture}
+}
 function tell(message,fail=false){
  $('message').textContent=message;
  $('message').classList.toggle('error',fail)
@@ -21,14 +38,11 @@ function invalidate(){
  url=null;$('download').hidden=true;$('download').removeAttribute('href');
  tell('不需要底图。启动包用于 Windows 潮绘启动器。')
 }
-function config(){
- return {text:$('words').value.trim(),free:mode==='written'?free:null,weight:+$('weight').value/100,
-  duration:base(),colors:palettes[palette][1],ending:$('ending').value,picture}
-}
 function at(pos){
  clock=Math.min(1,Math.max(0,pos));draw?.(clock*seconds());
  $('seek').value=String(Math.round(clock*1000));
  $('time').value=(clock*seconds()).toFixed(1)+' / '+seconds().toFixed(1)+' s';
+ const sections=timeline(turn).cuts;
  for(let i=0;i<4;i++)$('shots').children[i].setAttribute('aria-current',String(clock*seconds()>=sections[i]*base()&&(clock*seconds()<sections[i+1]*base()||i===3)))
 }
 function playIcon(on){
@@ -44,93 +58,222 @@ function frame(t){
  if(clock<1)raf=requestAnimationFrame(frame);else stop()
 }
 function startPreview(from=0){
- if(job||!available)return;
- stop();at(from);
+ if(job||!available||$('settings').disabled)return;
+ stop();fresh=false;at(from);
  if(rawSound&&rawSound.duration+offset()>clock*seconds()){
   context.resume().catch(()=>{});
   voice=scheduleAudio(context,clock*seconds())
  }
  playIcon(true);start=performance.now()-clock*seconds()*1000;raf=requestAnimationFrame(frame)
 }
-const toggle=()=>raf?stop():startPreview(clock>=.999?0:clock);
+const toggle=()=>raf?stop():startPreview((fresh||clock>=.999)?0:clock);
 $('play').onclick=canvas.onclick=toggle;$('restart').onclick=()=>startPreview();
-$('seek').oninput=()=>{stop();at(+$('seek').value/1000)};
+$('seek').oninput=()=>{stop();fresh=false;at(+$('seek').value/1000)};
 $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen()}catch{tell('当前浏览器不支持全屏，请横屏预览。')}};
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,select,button,a')){e.preventDefault();toggle()}
+ if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,textarea,select,button,a')){e.preventDefault();toggle()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-for(const [i,label] of stages.entries()){
- const b=document.createElement('button'),thumb=document.createElement('canvas');
- b.append(thumb);const caption=document.createElement('span');caption.textContent=label;caption.append(document.createElement('small'));b.append(caption);
- b.onclick=()=>{stop();at(jump(i))};$('shots').append(b)
+
+function playTail(){
+ if(!available||job)return;
+ startPreview(jump(1))
 }
-function render(position=.553){
- stop();invalidate();
- const conf=config(),[w,h]=dimensions(),scale=Math.min(1,1680/Math.max(w,h));
- const bad=mode==='typed'&&(!conf.text||!supports(conf.text));
+$('tail').onclick=playTail;
+for(let i=0;i<4;i++){
+ const b=button($('shots'),'','',()=>{stop();fresh=false;at(jump(i))});
+ const thumb=document.createElement('canvas'),caption=document.createElement('span');
+ caption.append(document.createTextNode(''),document.createElement('small'));
+ b.append(thumb,caption)
+}
+function checkInput(conf){
+ const bad=mode==='typed'&&(!conf.text||!supports(conf.text)||conf.text.length>limit);
  $('words').setAttribute('aria-invalid',String(bad));
- $('count').textContent=$('words').value.length+' / 32';
- $('hint').textContent=bad?'请输入英文或数字，中文请用亲笔签名':'英文、数字和常用标点';
+ $('count').textContent=$('words').value.length+' / '+limit;
+ $('hint').textContent=bad?'请输入英文、数字或常用标点，中文请用亲笔签名':
+  conf.text.length>36?'长句建议用 10 或 12 秒，留出阅读时间。':'长句自动换行，也可以按回车分行';
  $('hint').classList.toggle('error',bad);
- const blank=mode==='written'&&!free.length,noImage=conf.ending==='photo'&&!picture;
+ const blank=mode!=='typed'&&!conf.free?.length,noImage=conf.ending==='photo'&&!picture;
  $('pictureBox').hidden=$('lingerBox').hidden=conf.ending!=='photo';
  $('cueBox').hidden=!rawSound;
+ $('cue').options[2].textContent=turn==='loop'?'图标出现':turn==='page'?'开始翻页':'开始转场';
+ $('cue').options[3].textContent=conf.ending==='hold'?'图标定格':'下一页显现';
  if(rawSound)tell('原声在 '+offset().toFixed(2)+' 秒进入。'+(offset()+rawSound.duration>seconds()?'超过片长的部分会截短并淡出。':''));
- $('weightVal').value=$('weight').value+'%';
- $('shots').children[3].querySelector('span').firstChild.nodeValue=conf.ending==='hold'?'定格':'揭幕';
+ for(const key of ['size','weight'])$(key+'Val').value=$(key).value+'%';
  available=!bad&&!blank&&!noImage;
- for(const id of ['play','make','pack','restart','seek','shots'])$(id).inert=!available;
- for(const id of ['play','make','pack','restart'])$(id).disabled=!available;
- if(!available)tell(blank?'在签名板上写下你的名字。':bad?'请更换文字，或用手写板写下中文。':'请先选择要展开的图片。',true);
- canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
- draw=null;
- if(!bad&&!blank)draw=createInk(canvas,conf);
+ $('shots').inert=!available;
+ for(const id of ['play','make','pack','restart','tail','seek'])$(id).disabled=!available;
+ let prompt='';
+ if(bad)prompt='输入英文，或切换到亲笔签名';
+ if(blank)prompt=mode==='written'?'在签名板上写一笔':traceError||'选择一张签名图片';
+ if(!available)tell(prompt||'请先选择下一页的图片。',true);
+ return prompt
+}
+function render(position=timeline(turn).shots[1]){
+ cancelAnimationFrame(frameJob);frameJob=0;
+ stop();fresh=true;invalidate();
+ const conf=config(),[w,h]=dimensions(),scale=Math.min(1,1680/Math.max(w,h));
+ const prompt=checkInput(conf);
+ const {shots,labels}=timeline(turn);
+ if(conf.ending==='hold')labels[3]='定格';
+ if(turn!=='page'&&turn!=='loop')labels[2]='转场';
+ if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
+  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+ }
+ draw=prompt?null:createInk(canvas,conf);
  for(const [i,b] of Array.from($('shots').children).entries()){
-  const thumb=b.firstChild;thumb.width=Math.min(384,Math.round(240*w/h));thumb.height=Math.round(thumb.width*h/w);
-  const t=frames[i]*base();
+  const thumb=b.firstChild,width=Math.min(352,Math.round(192*w/h));
+  if(thumb.width!==width||thumb.height!==Math.round(width*h/w)){
+   thumb.width=width;thumb.height=Math.round(width*h/w)
+  }
+  const t=shots[i]*base();
+  b.querySelector('span').firstChild.nodeValue=labels[i];
   b.querySelector('small').textContent=t.toFixed(1)+' s';
-  b.setAttribute('aria-label',b.textContent);
-  if(draw){draw(t);const g=thumb.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(canvas,0,0,thumb.width,thumb.height)}
-  else{const g=thumb.getContext('2d');g.fillStyle='#10121d';g.fillRect(0,0,thumb.width,thumb.height)}
+  b.setAttribute('aria-label',b.textContent);b.title=labels[i];
+  const g=thumb.getContext('2d');
+  if(draw){draw(t);g.imageSmoothingQuality='high';g.drawImage(canvas,0,0,thumb.width,thumb.height)}
+  else{g.fillStyle='#10121d';g.fillRect(0,0,thumb.width,thumb.height)}
  }
  if(!draw){
   const g=canvas.getContext('2d');g.fillStyle='#090a14';g.fillRect(0,0,canvas.width,canvas.height);
-  g.fillStyle='#b8c5d8';g.textAlign='center';g.font='500 '+Math.round(canvas.width*.036)+'px sans-serif';g.fillText(blank?'在签名板上写一笔':'输入英文，或切换到亲笔签名',canvas.width/2,canvas.height*.51)
+  g.fillStyle='#b8c5d8';g.textAlign='center';g.font='500 '+Math.round(canvas.width*.036)+'px sans-serif';
+  g.fillText(prompt,canvas.width/2,canvas.height*.51,canvas.width*.89)
  }
  at(position*base()/seconds())
 }
+function queueRender(){
+ if(frameJob)return;
+ stop();invalidate();
+ frameJob=requestAnimationFrame(()=>render())
+}
 
-palettes.push(['自选',['#a999ff','#a999ff']]);
+// The miniature previews are rendered by the actual transitions. Picking a
+// card replays the last part without making people watch the greeting again.
+function syncTurn(){
+ for(const [i,[key,,hint]] of transitions.entries()){
+  pressed($('turns').children[i],turn===key);
+  if(turn===key)$('turnInfo').textContent=hint
+ }
+}
+for(const [key,name,hint] of transitions){
+ const b=button($('turns'),'',name,()=>{
+  if(job||$('settings').disabled)return;
+  turn=key;syncTurn();render(timeline(turn).shots[2]);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)playTail()
+ });
+ b.title=hint;
+ const thumb=document.createElement('canvas');thumb.width=192;thumb.height=100;
+ const preview=createInk(thumb,{text:'hello',turn:key,duration:1});
+ preview(({loop:.827,orbit:.746,manga:.754,dissolve:.718})[key]??.759);
+ const label=document.createElement('span');label.textContent=name;
+ b.append(thumb,label)
+}
+
+function selectMark(key){
+ ornament=key;$('ornamentName').textContent=ornaments[key][0];
+ for(const b of $('ornaments').children)pressed(b,b.dataset.key===key)
+}
+for(const [key,[name,path]] of Object.entries(ornaments)){
+ const b=button($('ornaments'),'',name,()=>{selectMark(key);render()});b.dataset.key=key;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','-14 -108 138 118');svg.setAttribute('aria-hidden','true');
+ const p=document.createElementNS(svg.namespaceURI,'path');
+ p.setAttribute('d',path||'M12 -48 L96 -48');svg.append(p);b.append(svg)
+}
+function openIdeas(yes){
+ $('suggestions').hidden=!yes;$('ideas').setAttribute('aria-expanded',String(yes))
+}
+$('ideas').onclick=()=>openIdeas($('suggestions').hidden);
+function applyPhrase([text,,mark]){
+ $('words').value=text;selectMark(mark);openIdeas(false);render()
+}
+function chooseStudy(name){
+ study=name;openIdeas(false);selectMark('none');
+ for(const [i,b] of Array.from($('tracings').children).entries())pressed(b,names[i]===name);
+ $('useTrace').hidden=!name||!mask;
+ $('traceBox').hidden=!!name||!mask;
+ $('traceHint').hidden=!!name;
+ pickMode('imported')
+}
+function studies(dest){
+ for(const name of names){
+  const b=button(dest,name,'套用'+name,()=>chooseStudy(name));b.className='autograph';
+  const thumb=document.createElement('canvas');thumb.width=200;thumb.height=88;
+  const g=thumb.getContext('2d'),paths=autograph(name);
+  g.translate(name==='猫咪'||name==='兔子'?41:22,6);g.scale(.56,.56);
+  g.lineWidth=7;g.lineJoin=g.lineCap='round';g.strokeStyle='#19574f';
+  g.beginPath();
+  for(const path of paths){g.moveTo(...path[0]);for(const p of path)g.lineTo(...p)}
+  g.stroke();b.prepend(thumb)
+ }
+}
+studies($('tracings'));
+$('useTrace').onclick=()=>chooseStudy('');
+function group(i){
+ for(const [n,b] of Array.from($('groups').children).entries())pressed(b,n===i);
+ $('phrases').replaceChildren();
+ if(i===suggestions.length){studies($('phrases'));return}
+ for(const entry of suggestions[i][1]){
+  const [text,desc,mark]=entry;
+  const b=button($('phrases'),text,text+' · '+desc,()=>applyPhrase(entry));
+  b.title=desc+' · '+ornaments[mark][0];const about=document.createElement('small');about.textContent=desc;b.append(about)
+ }
+}
+for(const [i,[name]] of suggestions.entries())button($('groups'),name,name,()=>group(i));
+button($('groups'),'手写笔迹','手写笔迹',()=>group(suggestions.length));
+for(const entry of [suggestions[0][1][3],suggestions[1][1][1]]){
+ button($('quickPicks'),entry[0],entry[0],()=>applyPhrase(entry))
+}
+
 function swatches(){
- for(const [i,b] of Array.from($('palette').children).entries()){
-  b.style.background='linear-gradient(110deg,'+palettes[i][1].join(',')+')';
-  b.setAttribute('aria-pressed',String(i===palette))
- }
- $('paletteName').textContent=palettes[palette][0];
+ for(const [i,b] of Array.from($('palette').children).entries())pressed(b,i===palette);
+ $('paletteName').textContent=palette<0?solid?'自选单色':'自选渐变':palettes[palette][0];
+ $('customize').setAttribute('aria-expanded',String(!$('customBox').hidden));
+ $('customize').classList.toggle('selected',palette<0||$('paper').value!=='auto');
 }
-for(const [i,[name]] of palettes.entries()){
- const custom=i===palettes.length-1;
- const b=document.createElement(custom?'label':'button');b.title=name;
- if(custom){
-  const input=document.createElement('input');input.type='color';input.value=palettes[i][1][0];input.setAttribute('aria-label','自选单色');
-  input.oninput=()=>{palette=i;palettes[i][1].fill(input.value);swatches();render()};
-  input.onchange=input.oninput;
-  const dot=document.createElement('span');dot.textContent='＋';b.append(input,dot)
- }else{
-  b.setAttribute('aria-label',name);
-  b.onclick=()=>{palette=i;swatches();render()}
- }
- $('palette').append(b)
+for(const [i,[name,inks]] of palettes.entries()){
+ const b=button($('palette'),'',name,()=>{palette=i;$('customBox').hidden=true;$('paper').value='auto';swatches();render()});
+ b.style.background='linear-gradient(110deg,'+inks.join(',')+')'
 }
-
+function syncStops(){
+ $('stops').replaceChildren();pressed($('solid'),solid);pressed($('blend'),!solid);
+ $('reverse').hidden=$('more').hidden=$('fewer').hidden=solid;
+ $('more').disabled=custom.length>=7;$('fewer').disabled=custom.length<=2;
+ const inks=solid?[single]:custom;
+ for(const [i,hex] of inks.entries()){
+  const input=document.createElement('input');input.type='color';input.value=hex;
+  input.setAttribute('aria-label',solid?'自选单色':'渐变色 '+(i+1));
+  input.oninput=()=>{
+   if(solid)single=input.value;else custom[i]=input.value;
+   palette=-1;swatches();queueRender()
+  };
+  $('stops').append(input)
+ }
+ swatches()
+}
+$('customize').onclick=()=>{
+ $('customBox').hidden=!$('customBox').hidden;
+ if(!$('customBox').hidden&&palette>=0){
+  custom=[...colors()];solid=false;single=custom[0];
+ }
+ syncStops()
+};
+function changeStops(fn){
+ fn();palette=-1;syncStops();render()
+}
+$('solid').onclick=()=>changeStops(()=>{solid=true});
+$('blend').onclick=()=>changeStops(()=>{solid=false});
+$('more').onclick=()=>changeStops(()=>custom.push(custom[0]));
+$('fewer').onclick=()=>changeStops(()=>custom.pop());
+$('reverse').onclick=()=>changeStops(()=>custom.reverse());
 function pickMode(key){
  mode=key;
- $('typed').setAttribute('aria-pressed',String(key==='typed'));
- $('written').setAttribute('aria-pressed',String(key==='written'));
- $('typeBox').hidden=key!=='typed';$('signBox').hidden=key!=='written';render()
+ for(const [name,id] of [['typed','typeBox'],['written','signBox'],['imported','importBox']]){
+  pressed($(name),key===name);$(id).hidden=key!==name
+ }
+ render()
 }
-for(const k of ['typed','written'])$(k).onclick=()=>pickMode(k);
+for(const k of ['typed','written','imported'])$(k).onclick=()=>pickMode(k);
 function newPoint(e){
  const r=pen.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*540,y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*195;
  const line=free.at(-1),last=line.at(-1);
@@ -152,10 +295,53 @@ pen.onpointerdown=e=>{
 pen.onpointermove=e=>{if(e.pointerId===pointer){newPoint(e);sketch()}};
 pen.onlostpointercapture=e=>{if(e.pointerId===pointer){pointer=null;render()}};
 $('undo').onclick=()=>{free.pop();sketch();render()};$('clear').onclick=()=>{free=[];sketch();render()};
-$('words').oninput=()=>render();$('words').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)startPreview()};
-$('weight').oninput=()=>render();
+
+$('words').oninput=queueRender;
+$('words').onkeydown=e=>{
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();startPreview()}
+};
+for(const id of ['weight','size'])$(id).oninput=queueRender;
 for(const id of ['fps','duration','format','cue','linger'])$(id).onchange=()=>render();
-$('ending').onchange=()=>{render(.98);if($('ending').value==='photo'&&!picture)$('picture').click()};
+$('ending').onchange=()=>{render(.99);if($('ending').value==='photo'&&!picture)$('pictureChoose').focus({preventScroll:true})};
+
+function runTrace(){
+ if(!mask)return;
+ tracer?.terminate();imported=[];traceError='正在提取签名…';
+ const adjustment=+$('threshold').value;
+ $('thresholdVal').value=adjustment;$('traceHint').textContent=traceError;
+ render();
+ const done=({paths,error})=>{
+  tracer?.terminate();tracer=null;imported=paths||[];traceError=error||'';
+  $('traceHint').textContent=error||'已提取 '+paths.length+' 笔，按图片估算笔顺。可拖动滑块调整。';
+  if(mode==='imported'&&!study&&!job)render()
+ };
+ try{
+  tracer=new Worker(new URL('./trace.mjs?v=2',import.meta.url),{type:'module'});
+  tracer.onmessage=e=>done(e.data);
+  tracer.onerror=()=>done({error:'无法载入提取工具，请刷新后重试。'});
+  tracer.postMessage({...mask,adjustment})
+ }catch{done({error:'当前浏览器无法提取笔迹，请使用亲笔签名。'})}
+}
+$('paper').onchange=()=>{swatches();render()};
+$('threshold').oninput=()=>{$('thresholdVal').value=$('threshold').value};
+$('threshold').onchange=runTrace;
+$('signChoose').onclick=()=>$('signature').click();
+$('signature').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value='';$('settings').disabled=true;stop();let media;
+ try{
+  media=await openSource(file);
+  const source=await media.render(1),scale=Math.min(780/source.width,420/source.height);
+  const w=Math.round(source.width*scale)+4,h=Math.round(source.height*scale)+4;
+  const bmp=document.createElement('canvas');bmp.width=w;bmp.height=h;
+  const g=bmp.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingQuality='high';g.drawImage(source,0,0,w,h);
+  mask={w,h,rgba:g.getImageData(0,0,w,h).data};bmp.width=1;
+  chooseStudy('');$('threshold').value=0;$('traceBox').hidden=false;$('signChoose').textContent='更换 · '+file.name;
+  runTrace()
+ }catch(err){tell(err.message,true)}
+ finally{$('settings').disabled=false;await media?.dispose()}
+};
 $('pictureChoose').onclick=()=>$('picture').click();
 $('picture').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
@@ -173,7 +359,7 @@ $('sound').onchange=async e=>{
   context??=new AudioContext({sampleRate:48000});
   const a=await context.decodeAudioData(await f.arrayBuffer());
   if(a.duration>60||a.duration<.1)throw Error('请选 0.1 至 60 秒的音频。');
-  if(!rawSound)$('cue').value=$('ending').value==='photo'?'.90':'0';
+  if(!rawSound)$('cue').value=$('ending').value==='photo'?'show':'start';
   rawSound=a;$('audioName').textContent=f.name;$('silent').hidden=false;render();
 
  }catch(err){tell(err.name==='EncodingError'?'音频无法解码，请换 MP3、WAV 或 M4A。':err.message,true)}
@@ -182,8 +368,15 @@ $('sound').onchange=async e=>{
 function clearSound(){rawSound=null;$('audioName').textContent='默认静音';$('silent').hidden=true}
 $('silent').onclick=()=>{clearSound();render()};
 $('reset').onclick=()=>{
- clearSound();free=[];sketch();palette=0;swatches();picture=null;$('picName').textContent='等比铺满，边缘可能裁切';
- for(const [k,v] of Object.entries({words:defaultText,weight:100,duration:8,linger:2,cue:0,ending:'light',format:'1920x1080',fps:60}))$(k).value=v;
+ clearSound();free=[];sketch();palette=0;picture=null;
+ turn=defaultTurn;syncTurn();selectMark('none');group(0);openIdeas(false);
+ custom=[...palettes[0][1]];solid=false;single='#ade5ff';$('customBox').hidden=true;syncStops();
+ study='';$('useTrace').hidden=true;$('traceHint').hidden=false;
+ for(const b of $('tracings').children)pressed(b,false);
+ tracer?.terminate();tracer=null;mask=null;imported=[];traceError='';$('traceBox').hidden=true;
+ $('signChoose').textContent='＋ 选择签名图片';$('traceHint').textContent='支持 PNG、JPG、WebP、SVG。推荐白底黑字或透明底，按轮廓估算笔顺。';
+ $('picName').textContent='等比铺满，边缘可能裁切';
+ for(const [k,v] of Object.entries({words:defaultText,paper:'auto',size:100,weight:100,duration:8,linger:2,cue:'start',ending:'light',format:'1920x1080',fps:60}))$(k).value=v;
  pickMode('typed')
 };
 function scheduleAudio(ac,from){
@@ -203,8 +396,9 @@ async function mix(length){
  return offline.startRendering()
 }
 async function save(pack){
+ if(frameJob)render();
  if(job||!available||$('settings').disabled)return;
- stop();invalidate();const conf=config(),duration=seconds(),[width,height]=dimensions(),fps=+$('fps').value;
+ stop();invalidate();$('turns').inert=true;const conf=config(),duration=seconds(),[width,height]=dimensions(),fps=+$('fps').value;
  job=new AbortController();const signal=job.signal;
  $('busy').hidden=false;$('settings').disabled=true;$('busy').firstElementChild.value=0;
  const target=document.createElement('canvas');target.width=width;target.height=height;
@@ -213,7 +407,7 @@ async function save(pack){
   const progress=p=>{$('busy').firstElementChild.value=p;tell('正在本机合成 '+Math.round(100*p)+'% · '+width+' × '+height)};
   progress(0);
   const video=await encode({canvas:target,draw:paint,duration,framesPerSecond:fps,audio,signal,progress});
-  const title=mode==='typed'?conf.text:'手写签名';
+  const title=mode==='typed'?conf.text.replace(/\s+/g,' '):mode==='imported'&&study?study:'手写签名';
   const file=pack?await makeBundle(video,{title,style:'ink',width,height,fps,duration,story:'signature',fit:'contain',audio:!!audio}):video;
   signal.throwIfAborted();url=URL.createObjectURL(file);
   const a=$('download');a.href=url;a.download='潮绘-'+title.replace(/[^a-z0-9一-龥._-]+/gi,'-')+(pack?'.zip':'.mp4');
@@ -221,7 +415,7 @@ async function save(pack){
   tell(pack?'解压后查看 README.txt。仅使用空闲槽位，保留已有作品。':'已完成 · '+width+' × '+height+' · '+fps+' 帧 / 秒');
   a.focus({preventScroll:true})
  }catch(err){tell(signal.aborted?'已取消。可以继续编辑。':err.message,!signal.aborted)}
- finally{job=null;$('busy').hidden=true;$('settings').disabled=false;target.width=1}
+ finally{job=null;$('turns').inert=false;$('busy').hidden=true;$('settings').disabled=false;target.width=1}
 }
 $('make').onclick=()=>save(false);$('pack').onclick=()=>save(true);$('cancel').onclick=()=>job?.abort();
-swatches();render();
+syncTurn();selectMark('none');group(0);swatches();render();

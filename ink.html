@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="在浏览器里写一句开场白，给签名加上星轨、樱花和渐变笔墨，向右翻页，导出 4K 视频。">
 <title>手写开场 · 潮绘工坊</title>
-<link rel="icon" href="art/tide.png"><link rel="stylesheet" href="ink/room.css?v=1">
+<link rel="icon" href="art/tide.png"><link rel="stylesheet" href="ink/room.css?v=2">
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="./"><img src="art/tide.webp" alt="" width="36" height="36">潮绘<span>／</span>手写开场</a><a class="back" href="./">← 图片工坊</a></div></header>
 <main>
  <section class="view">
-  <div class="top"><h1>手写开场</h1><span class="local">仅在本机生成</span></div>
+  <div class="top">
+   <h1>手写开场</h1><span class="local">仅在本机生成</span>
+   <button aria-label="只看收尾" id="tail" title="跳过写字，直接播放收尾"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l10-7ZM17 5h2v14h-2z"/></svg>只看收尾</button>
+  </div>
   <div class="stage" id="stage">
    <canvas aria-label="开场预览，点击播放或暂停" id="screen" width="1600" height="900"></canvas>
    <div class="transport">
@@ -23,32 +27,67 @@
    </div>
   </div>
   <nav aria-label="分镜定位" id="shots"></nav>
-  <p id="explain">点选分镜看关键画面，拖动进度条精调预览。</p>
+  <div class="turnHead"><h2>收笔转场</h2><span id="turnInfo"></span></div>
+  <div role="group" aria-label="收笔转场" id="turns"></div>
  </section>
  <section class="panel" aria-label="手写开场设置">
   <fieldset id="settings">
-   <div class="heading"><h2>写一句欢迎语</h2><button id="reset">重置</button></div>
-   <div class="modes"><button id="typed" aria-pressed="true">输入英文</button><button id="written" aria-pressed="false">亲笔签名</button></div>
+   <div class="heading"><h2>我的签名</h2><button id="reset" title="恢复默认的 hello world 和向右翻页">恢复默认</button></div>
+   <div class="modes" role="group" aria-label="签名来源"><button id="typed" aria-pressed="true">输入英文</button><button id="written" aria-pressed="false">亲笔签名</button><button id="imported" aria-pressed="false">导入签名</button></div>
    <div id="typeBox">
-    <input id="words" aria-label="欢迎语" value="hello world" maxlength="32" autocomplete="off" spellcheck="false" placeholder="输入英文或数字">
-    <div class="row mini"><span id="hint">英文、数字和常用标点</span><span id="count">11 / 32</span></div>
+    <div class="wordsBox">
+     <textarea id="words" rows="2" aria-label="欢迎语" aria-describedby="hint count" maxlength="64" autocomplete="off" spellcheck="false" placeholder="输入英文、数字或符号">hello world</textarea>
+     <span id="count">11 / 64</span>
+    </div>
+    <div id="hint" class="mini">长句自动换行，也可以按回车分行</div>
+    <div id="inspire">
+     <div class="row quick">
+      <button id="ideas" aria-expanded="false" aria-controls="suggestions">签名推荐 <span aria-hidden="true">⌄</span></button>
+      <div id="quickPicks"></div>
+     </div>
+     <div id="suggestions" hidden>
+      <div class="row" id="groups" role="group" aria-label="推荐分类"></div>
+      <div id="phrases"></div>
+     </div>
+    </div>
    </div>
    <div id="signBox" hidden>
     <canvas id="sign" width="1080" height="390" aria-label="签名板，在此书写"></canvas>
-    <div class="row mini"><span>支持手写中文，按笔顺播放</span><button id="undo">撤笔</button><button id="clear">清空</button></div>
+    <div class="row mini"><span>支持中文，按笔顺播放</span><button id="undo">撤笔</button><button id="clear">清空</button></div>
    </div>
-   <div class="row"><h2>笔墨</h2><span id="paletteName">光谱</span></div>
-   <div id="palette"></div>
-   <div class="row weight"><label for="weight">笔触粗细</label><input type="range" id="weight" min="55" max="170" step="5" value="100"><output id="weightVal">100%</output></div>
+   <div id="importBox" hidden>
+    <div class="row sub"><span>套用手写笔迹</span><button id="useTrace" hidden>用我的图片</button></div>
+    <div id="tracings" role="group" aria-label="笔迹模板"></div>
+    <button class="drop" id="signChoose">＋ 选择签名图片</button>
+    <input id="signature" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" hidden>
+    <p class="mini" id="traceHint" aria-live="polite">支持 PNG、JPG、WebP、SVG。推荐白底黑字或透明底，按轮廓估算笔顺。</p>
+    <div class="row slider" id="traceBox" hidden><label for="threshold">提取细节</label><input type="range" id="threshold" min="-80" max="80" step="2" value="0"><output id="thresholdVal" for="threshold">0</output></div>
+   </div>
+   <div class="row sub"><span>落款图案</span><span id="ornamentName">无</span></div>
+   <div role="group" aria-label="落款图案" id="ornaments"></div>
+   <hr>
+   <div class="heading inkTitle"><h2>笔墨</h2><span id="paletteName">光谱</span><button id="customize" aria-expanded="false" aria-controls="customBox">自调颜色</button></div>
+   <div id="palette" role="group" aria-label="笔墨配色"></div>
+   <div id="customBox" hidden>
+    <div class="row">
+     <button id="solid" aria-pressed="false">单色</button><button id="blend" aria-pressed="true">渐变</button>
+     <button id="reverse" title="交换首尾方向">反转</button><button id="fewer" title="减少一种颜色" aria-label="减少一种颜色">−</button><button id="more" title="增加一种颜色" aria-label="增加一种颜色">＋</button>
+    </div>
+    <div id="stops"></div>
+    <label class="paper">纸色<select id="paper"><option value="auto">自动匹配笔墨</option><option value="night">夜幕</option><option value="ivory">素纸</option></select></label>
+   </div>
+   <div class="row slider"><label for="size">签名大小</label><input type="range" id="size" min="50" max="135" step="5" value="100"><output id="sizeVal" for="size">100%</output></div>
+   <div class="row slider"><label for="weight">笔触粗细</label><input type="range" id="weight" min="55" max="170" step="5" value="100"><output id="weightVal" for="weight">100%</output></div>
+   <hr>
    <div class="pair">
     <label>开场时长<select id="duration"><option value="5">5 秒 · 轻快</option><option value="6.5">6.5 秒 · 流畅</option><option value="8" selected>8 秒 · 自然</option><option value="10">10 秒 · 舒缓</option><option value="12">12 秒 · 慢写</option></select></label>
-    <label>收尾方式<select id="ending"><option value="light">浅色 Codex</option><option value="dark">深色 Codex</option><option value="hold">停在图标</option><option value="photo">展开我的图片</option></select></label>
+    <label>下一页<select id="ending"><option value="light">浅色 Codex</option><option value="dark">深色 Codex</option><option value="hold">停在图标</option><option value="photo">我的图片</option></select></label>
    </div>
    <div id="pictureBox" hidden><button class="file" id="pictureChoose">选择图片</button><span id="picName">等比铺满，边缘可能裁切</span></div>
-   <div id="lingerBox" hidden><label>揭幕后停留<select id="linger"><option value="0">原时长</option><option value="1">多 1 秒</option><option value="2" selected>多 2 秒</option><option value="4">多 4 秒</option></select></label></div>
+   <div id="lingerBox" hidden><label>画面停留<select id="linger"><option value="0">原时长</option><option value="1">多 1 秒</option><option value="2" selected>多 2 秒</option><option value="4">多 4 秒</option></select></label></div>
    <input id="picture" type="file" accept=".png,.jpg,.jpeg,.svg,.webp,.pdf" hidden>
    <div class="row audio"><button class="file" id="addSound">＋ 添加原声</button><span id="audioName">默认静音</span><button id="silent" hidden>移除</button></div>
-   <div id="cueBox" hidden><label>声音入点<select id="cue"><option value="0">从头</option><option value=".52">写完文字</option><option value=".79">图标出现</option><option value=".90">展开画面</option></select></label></div>
+   <div id="cueBox" hidden><label>声音入点<select id="cue"><option value="start">从头</option><option value="write">写完文字</option><option value="turn">开始翻页</option><option value="show">下一页显现</option></select></label></div>
    <input type="file" id="sound" accept="audio/*,.m4a,.ogg" hidden>
    <hr>
    <div class="pair">
@@ -62,5 +101,5 @@
   <p id="message" role="status">不需要底图。启动包用于 Windows 潮绘启动器。</p>
  </section>
 </main>
-<script type="module" src="./ink/room.mjs?v=1"></script>
+<script type="module" src="./ink/room.mjs?v=2"></script>
 </body></html>
