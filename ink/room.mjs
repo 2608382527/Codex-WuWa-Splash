@@ -1,9 +1,9 @@
-import {createInk,defaultText,supports} from './pen.mjs?v=2.0';
+import {createInk,defaultText,supports} from './pen.mjs?v=take2';
 import {limit} from './hand.mjs?v=2';
 import {palettes,ornaments,suggestions} from './library.mjs?v=2';
-import {defaultTurn,timeline,transitions} from './turns.mjs?v=2.0';
-import {isTravel,travelling} from './travel.mjs?v=2.0';
-import {recipe,readRecipe,maxDraftBytes} from './recipe.mjs?v=2.0';
+import {defaultTurn,timeline,transitions} from './turns.mjs?v=take2';
+import {isTravel,travelling,posterTime} from './travel.mjs?v=take2';
+import {recipe,readRecipe,maxDraftBytes} from './recipe.mjs?v=take2';
 import {autograph,names} from './autographs.mjs?v=2';
 import {encode,makeBundle} from '../output.mjs?v=anime1';
 import {openSource} from '../lib/media.mjs?v=anime1';
@@ -23,11 +23,7 @@ let study='',imported=[],mask=null,tracer,traceError='',frameJob=0;
 const base=()=>Number($('duration').value);
 const seconds=()=>base()+($('ending').value==='photo'?Number($('linger').value):0);
 const offset=()=>rawSound?base()*timeline(turn).cues[$('cue').value]:0;
-function frames(){
- const {shots}=timeline(turn);
- if(isTravel(turn)&&$('ending').value==='hold')shots[2]=.777;
- return shots
-}
+const frames=()=>timeline(turn,$('ending').value).shots;
 const jump=i=>frames()[i]*base()/seconds();
 const dimensions=()=>$('format').value.split('x').map(Number);
 const colors=()=>palette>=0?palettes[palette][1]:solid?[single,single]:custom;
@@ -101,7 +97,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 
 function playTail(){
  if(!available||job)return;
- startPreview(isTravel(turn) ? .411*base()/seconds():jump(1))
+ startPreview(isTravel(turn) ? (timeline(turn).cues.write-.024)*base()/seconds():jump(1))
 }
 $('tail').onclick=playTail;
 pressed($('eco'),eco);
@@ -128,7 +124,7 @@ function checkInput(conf){
  const blank=mode!=='typed'&&!conf.free?.length,noImage=conf.ending==='photo'&&!picture;
  $('pictureBox').hidden=$('lingerBox').hidden=conf.ending!=='photo';
  $('cueBox').hidden=!rawSound&&!expectedSound;
- $('cue').options[2].textContent=isTravel(turn)?'镜头向右':turn==='loop'?'图标出现':turn==='page'?'开始翻页':'开始转场';
+ $('cue').options[2].textContent=isTravel(turn)?'镜头出发':turn==='loop'?'图标出现':turn==='page'?'开始翻页':'开始转场';
  $('cue').options[3].textContent=conf.ending==='hold'?'图标定格':'下一页显现';
  if(rawSound)tell('原声在 '+offset().toFixed(2)+' 秒进入。'+(offset()+rawSound.duration>seconds()?'超过片长的部分会截短并淡出。':''));
  for(const key of ['size','weight'])$(key+'Val').value=$(key).value+'%';
@@ -150,8 +146,7 @@ function render(position=timeline(turn).shots[isTravel(turn)?0:1],preserve=false
  stop();fresh=true;if(!preserve)invalidate();
  const conf=config(),[w,h]=dimensions(),scale=Math.min(1,(eco?960:1680)/Math.max(w,h));
  const prompt=checkInput(conf);
- const shots=frames(),{labels}=timeline(turn);
- if(isTravel(turn)&&conf.ending==='hold')labels[2]='勾勒';
+ const {shots,labels}=timeline(turn,conf.ending);
  if(conf.ending==='hold')labels[3]='定格';
  if(!isTravel(turn)&&turn!=='page'&&turn!=='loop')labels[2]='转场';
  if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
@@ -235,8 +230,7 @@ for(const [key,name,hint] of transitions){
  b.title=hint;
  const thumb=document.createElement('canvas');thumb.width=256;thumb.height=138;
  const preview=createInk(thumb,{text:'hello',turn:key,duration:1,ending:'hold'});
- preview(({night:.531,astral:.652,sea:.626,petals:.646,signal:.654,summit:.646,
-   loop:.827,orbit:.746,manga:.754,dissolve:.718})[key]??.759);
+ preview(posterTime(key)??({loop:.827,orbit:.746,manga:.754,dissolve:.718})[key]??.759);
  const label=document.createElement('span');label.textContent=name;
  b.append(thumb,label)
 }

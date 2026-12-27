@@ -1,5 +1,5 @@
 // The same normalized timeline drives the video, audio cues, thumbnails and preview.
-import {travelling,isTravel,travelTimeline} from './travel.mjs?v=2.0';
+import {travelling,isTravel,travelTimeline} from './travel.mjs?v=take2';
 export const classics = [
   ['page','向右翻页','笔锋向右甩出，纸页从左向右卷起。'],
   ['meteor','彗星划过','一道斜光带着星屑向右飞出。'],
@@ -11,8 +11,8 @@ export const classics = [
 ];
 export const transitions=[...travelling,...classics];
 export const defaultTurn='night';
-export function timeline(turn){
- if(isTravel(turn))return travelTimeline();
+export function timeline(turn,ending){
+ if(isTravel(turn))return travelTimeline(turn,ending);
  const old=turn==='loop';
  return {
   shots:old?[.553,.662,.851,.989]:[.30,.567,.765,.961],

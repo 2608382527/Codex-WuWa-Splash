@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import {constants,setPriority} from 'node:os';
 import {createInk} from '../ink/pen.mjs';
 import {timing,settings,titleOf} from '../ink/recipe.mjs';
-import {isTravel} from '../ink/travel.mjs';
+import {isTravel,travelTimeline} from '../ink/travel.mjs';
 import {makeBundle} from '../output.mjs';
 import {ffmpeg,renders,sound,bitmap} from './workspace.mjs';
 
@@ -20,7 +20,7 @@ export async function preview(r,at){
  const {duration,width,height}=timing(r);
  if(at!==undefined&&at>duration)throw Error('预览时间超出片长。');
  const single=at!==undefined,wide=width>=height;
- const stamps=single?[at]:(isTravel(r.turn)?[.29,.449,.561,.655,.766,.877]:[.29,.545,.637,.715,.783,.858]).map(t=>r.duration*t);
+ const stamps=single?[at]:(isTravel(r.turn)?travelTimeline(r.turn,r.ending).samples:[.29,.545,.637,.715,.783,.858]).map(t=>r.duration*t);
  if(!single&&r.ending!=='hold')stamps[stamps.length-1]=duration-.01;
  const cols=single?1:3,rows=stamps.length/cols;
  const ratio=(single?1280:wide?480:450)/Math.max(width,height);

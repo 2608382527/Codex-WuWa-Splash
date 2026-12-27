@@ -3,8 +3,8 @@
 import {defaultText,limit,supports} from './hand.mjs?v=2';
 import {names,autograph} from './autographs.mjs?v=2';
 import {palettes,ornaments} from './library.mjs?v=2';
-import {defaultTurn,timeline,transitions} from './turns.mjs?v=2.0';
-import {isTravel} from './travel.mjs?v=2.0';
+import {defaultTurn,timeline,transitions} from './turns.mjs?v=take2';
+import {isTravel} from './travel.mjs?v=take2';
 
 export const schema='tide-ink/2';
 export const sizes=['1920x1080','2560x1440','3840x2160','1920x1200','1080x1920','2160x3840','2160x2160'];

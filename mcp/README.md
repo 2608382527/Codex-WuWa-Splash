@@ -33,7 +33,9 @@ codex mcp get tide-splash
 | `tide_preview` | 返回六幅静态分镜。传入秒数 at 则只看指定时刻。 |
 | `tide_export` | 在 renders 新目录生成 splash.mp4、plan.tide.json 和 codex.zip。可用 `bundle: false` 跳过 ZIP，或 `checkOnly: true` 检查参数、素材文件和入点，不编码。 |
 
-镜头键依次为 `night`、`astral`、`sea`、`petals`、`signal`、`summit`。允许的收尾有 hold、dark、light、photo。完整参数见 [方案定义](../ink/recipe.mjs) 和 [工具定义](server.mjs)。
+六种一镜到底分别为 `night` 追笔勾勒、`astral` 穿越星环、`sea` 俯冲入水、`petals` 追蝶花开、`signal` 旋退翻片、`summit` 升空月蚀。[查看分镜](../README.md)。
+
+默认的 `hold` 保留各自的图标场景，也可接 `dark`、`light` 或 `photo`。每款的签名完成和镜头出发时间各有区别。用 `cue` 选择 `write` 或 `turn` 时，声音会跟随当前镜头。完整参数见 [方案定义](../ink/recipe.mjs) 和 [工具定义](server.mjs)。
 
 在网页保存 .tide.json，把方案放入 `TIDE_HOME/input`。只填写文件名。自选图片、录音也放在同一文件夹。签名可以用 text、signature 或 signatureImage。照片和签名图片支持 PNG、JPEG、WebP，单张限 50 MiB 和 6400 万像素。声音支持 WAV、MP3、M4A、AAC、OGG、Opus、FLAC，限 12 MiB。推荐两端共同使用不超过 60 秒的音频。要用 SVG、PDF 收尾，请在网页中导出。网页导入含图片或声音的方案时，重新选择媒体文件。示例文件见 [hello-world.tide.json](hello-world.tide.json)。
 
@@ -42,7 +44,7 @@ codex mcp get tide-splash
 - MCP 通过 stdio 连接，CPU 绘制和编码。默认 `TIDE_ECO=1` 时使用较低优先级和一个视频编码线程。同一进程一次只执行一个渲染任务。需要加快编码可指定 `TIDE_ECO=0`。部分设备在 4K 长片超时时，可在该服务的 Codex 配置段设置更长的 `tool_timeout_sec`。
 - 工具只接收 input 内的普通文件，拒绝路径和链接。不自动安装启动器。导出 ZIP 使用与网站相同的文件结构，含视频、清单与安装说明。
 - 方案可包含手写笔迹和素材文件名。分镜、结果路径和显式请求的文件名会返回给所连接的客户端。注意不要公开私密内容。
-- 网页和本机使用同一条时间线及矢量路径。字体、抗锯齿和编码器可能让像素存在细微差异。
+- 网页和本机按同一份镜头时间表渲染。字体、抗锯齿和编码器可能让像素存在细微差异。
 
 ## 验证
 

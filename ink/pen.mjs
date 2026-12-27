@@ -1,8 +1,8 @@
-import {isTravel,badgePath,track,motion,pointAt,moments} from './travel.mjs?v=2.0';
-import {landscape,light,star} from './scenery.mjs?v=2.0';
+import {isTravel,badgePath,track,motion,pointAt,moments} from './travel.mjs?v=take2';
+import {makeTake} from './scenery.mjs?v=take2';
 import {byLength,defaultText,lettering,measure,sample} from './hand.mjs?v=2';
 import {palettes} from './library.mjs?v=2';
-import {cap,ease as curve,colorsOn as stops,defaultTurn,exitPoint,reveal,timeline} from './turns.mjs?v=2.0';
+import {cap,ease as curve,colorsOn as stops,defaultTurn,exitPoint,reveal,timeline} from './turns.mjs?v=take2';
 export {defaultText,lettering,supports} from './hand.mjs?v=2';
 export {palettes} from './library.mjs?v=2';
 export const sections=timeline(defaultTurn).cuts;
@@ -116,10 +116,10 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
  const g=canvas.getContext('2d',{alpha:false}),w=canvas.width,h=canvas.height;
  const type=lettering(text,free,{aspect:w/h,ornament});
  const {size,mx,my,tx,ty,pen}=measure(type,w,h,scale,weight,!!free?.length);
- const walk=isTravel(turn)?track({width:w,height:h,x:tx,y:ty,key:turn}):null;
+ const walk=turn==='night'?track({width:w,height:h,x:tx,y:ty}):null;
  const old=turn==='loop',R=min(w*.112,h*.116);
  const linear=(a,b)=>stops(g.createLinearGradient(a,0,b,0),colors);
- const plate=()=>endPlate(g,w,h,ending,picture,colors,old||!!walk);
+ const plate=()=>endPlate(g,w,h,ending,picture,colors,old||isTravel(turn));
  const bg=g.createRadialGradient(w*.52,h*.39,0,w*.52,h*.39,max(w,h)*.68);
  const ivory=paper==='ivory'||(paper==='auto'&&needsPaper(colors));
  bg.addColorStop(0,ivory?'#fffdfa':'#0d0e19');bg.addColorStop(.65,ivory?'#f7f4f0':'#06070f');bg.addColorStop(1,ivory?'#f1ede9':'#030409');
@@ -127,12 +127,12 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
  const sx=min(tx+R*.88,w*.474),sy=ty+R*.43;
  const flourish=old?byLength(sample(['M',tx,ty,'C',tx+R*.35,ty-R*.35,sx,ty+R*.16,sx,sy,
   'C',sx,sy+R*.9,R*.75,ay+R*.46,ax,ay].map(v=>typeof v==='number'?v.toFixed(3):v).join(' '))[0]):null;
- function drawText(t,sweep=0){
+ function drawText(t,sweep=0,tint){
   const progress=cap((t-.019)/(old ? .501 : .521));
   const travel=type.total*(.83*progress+.17*curve(0,1,progress));
   if(sweep>=1)return;
   g.save();g.scale(size,size);g.translate(-mx,-my);
-  g.strokeStyle=linear(type.x0,type.x0+type.width);g.lineWidth=pen/size;g.globalAlpha*=1-.82*sweep;
+  g.strokeStyle=tint||linear(type.x0,type.x0+type.width);g.lineWidth=pen/size;g.globalAlpha*=1-.82*sweep;
   g.beginPath();let pt;
   const start=sweep*type.total;
   for(const line of type.lines){
@@ -188,15 +188,14 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
   }
   g.restore()
  }
- function longTake(t){
+ function nightTake(t){
   if(t>=moments.finish&&ending!=='hold'){plate();return}
   const m=motion(walk,t),{r,end,route}=walk;
   const cx=w/2-m.camera,cy=h/2;
-  const night=curve(.43,.685,t),shine=curve(.40,.57,t)*(1-curve(.744,.879,t));
+  const night=curve(.43,.685,t);
   if(ivory&&night>0){
    g.save();g.fillStyle='#070812';g.globalAlpha=night;g.fillRect(0,0,w,h);g.restore()
   }
-  landscape(g,walk,m,t,colors,shine);
   g.save();g.translate(cx,cy);g.lineCap=g.lineJoin='round';
   if(cx+type.width*size/2+pen>=0)drawText(t*(.54/moments.write));
   if(t<moments.launch){g.restore();return}
@@ -208,21 +207,6 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
    stops(line,[colors.at(-1),...markColors.slice(1).reverse(),markColors[0]]);
    g.beginPath();slice(g,route,m.trim,m.head);
    g.strokeStyle=line;g.lineWidth=lerp(pen,r*.083,curve(.47,.694,t));
-   if(turn==='sea'){
-    g.save();g.globalAlpha=.15*shine;
-    // The reflected wake belongs to the foreground water, not a second pen.
-    g.beginPath();
-    for(let j=0;j<route.points.length;j+=4){
-     const [x,y,l]=route.points[j];if(l<m.trim||l>m.head)continue;
-     const yy=.33*h-y*.44+sin(x/h*119+t*43)*r*.056;
-     g.moveTo(x,yy);g.lineTo(x+.018*w,yy)
-    }
-    g.lineWidth=r*.019;g.stroke();g.restore();
-    g.beginPath();slice(g,route,m.trim,m.head)
-   }
-   if(turn!=='night'){
-    g.save();g.globalAlpha=.085;g.lineWidth*=3.8;g.stroke();g.restore()
-   }
    g.stroke()
   }
   let [px,py]=pointAt(route,m.head);
@@ -241,7 +225,7 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
    g.stroke();g.restore();
    const [x,y]=pointAt(badgePath,m.length);px=end+x*radius;py=y*radius;
    if(t>.788&&open<.1){
-    g.globalAlpha=curve(.788,.813,t)*(1-curve(.885,.907,t));
+    g.globalAlpha=curve(.788,.813,t)*(ending==='hold'?1:1-curve(.885,.907,t));
     cursor(g,r,curve(.788,moments.badge,t),'#ffffff');g.globalAlpha=1
    }
   }
@@ -249,19 +233,25 @@ export function createInk(canvas,{text=defaultText,free,colors=palettes[0][1],we
   if(t<moments.close+.019){
    const alpha=curve(.471,.486,t)*(1-curve(.803,.830,t));
    const tone=markColors.at(-1);
-   light(g,px,py,r*.305,tone,.49*alpha);
+   const spot=r*.305,halo=g.createRadialGradient(px,py,0,px,py,spot);
+   halo.addColorStop(0,tone);halo.addColorStop(1,tone+'00');
+   g.globalAlpha=.49*alpha;g.fillStyle=halo;
+   g.fillRect(px-spot,py-spot,spot*2,spot*2);
    g.fillStyle='#fffef6';g.globalAlpha=alpha;
    g.beginPath();g.arc(px,py,r*.039,0,2*PI);g.fill();
-   if(turn!=='night')star(g,px,py,r*.112,.8)
   }
   g.restore()
  }
+ const paint=walk?nightTake:isTravel(turn)?makeTake({
+  g,width:w,height:h,turn,ivory,colors,ending,plate,drawText,tx,ty,type,size,mx,my,pen
+ }):null;
  return function draw(time){
   const t=cap(time/duration),u=cap((t-.645)/.24);
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
+  if(paint&&!walk){paint(t);return}
   if(!old&&!walk&&u>=1){plate();return}
   g.fillStyle=bg;g.fillRect(0,0,w,h);
-  if(walk){longTake(t);return}
+  if(walk){nightTake(t);return}
   if(old){loopBack(t);return}
   const pull=turn==='page' ? .092*curve(.615,.88,t) : 0;
   g.save();g.translate(w*(.5+pull),h/2);g.lineCap=g.lineJoin='round';
